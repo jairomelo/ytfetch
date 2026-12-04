@@ -49,7 +49,9 @@ def get_playlist_items(playlist_id, max_results=50, summary=False) -> list:
         ]
     return response["items"]
 
-def get_video_comments(video_id, post_id=None, max_results=100, text_format='plainText', summary=False) -> list:
+def get_video_comments(video_id, post_id=None, max_results=100, text_format='plainText', summary=False, only_replies=False) -> list:
+    if max_results > 100:
+            raise ValueError("max_results cannot exceed 100.")
     youtube = get_youtube_service()
     request = youtube.commentThreads().list(
         part="snippet",
@@ -59,15 +61,21 @@ def get_video_comments(video_id, post_id=None, max_results=100, text_format='pla
         textFormat=text_format
     )
     response = request.execute()
+    if only_replies:
+        response["items"] = [item for item in response["items"] if item["snippet"].get("totalReplyCount", 0) > 0]
+    
+    print(f"Fetched {len(response['items'])} comments for video ID {video_id}.")
+    
     if summary:
-        return [
-            {
-                "id": item["id"],
-                "author": item["snippet"]["authorDisplayName"],
-                "text": item["snippet"]["textDisplay"],
-                "published_at": item["snippet"]["publishedAt"]
+        for item in response["items"]:
+            comment = item["snippet"]["topLevelComment"]["snippet"]
+            item["summary"] = {
+                "author_display_name": comment["authorDisplayName"],
+                "authorChannelId": comment.get("authorChannelId", {}).get("value"),
+                "text_display": comment["textDisplay"],
+                "like_count": comment["likeCount"],
+                "totalReplyCount": item["snippet"].get("totalReplyCount", 0),
+                "published_at": comment["publishedAt"]
             }
-            for item in response["items"]
-        ]
     return response["items"]
 
