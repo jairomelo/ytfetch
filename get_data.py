@@ -76,7 +76,8 @@ def _get_comment_replies(comment_id, max_results=100, text_format='plainText', s
     return response["items"]
 
 
-def get_video_comments(video_id, post_id=None, max_results=100, text_format='plainText', summary=False, only_replies=False, include_replies=False) -> list:
+def get_video_comments(video_id, post_id=None, max_results=100, text_format='plainText', 
+                       summary=False, only_replies=False, include_replies=False) -> list:
     if max_results > 100:
             raise ValueError("max_results cannot exceed 100.")
     youtube = get_youtube_service()
@@ -94,7 +95,9 @@ def get_video_comments(video_id, post_id=None, max_results=100, text_format='pla
     if include_replies:
         for item in response["items"]:
             if "replies" not in item:
-                item["replies"] = _get_comment_replies(item["snippet"]["topLevelComment"]["id"], summary=summary, max_results=max_results, text_format=text_format)
+                item["replies"] = _get_comment_replies(item["snippet"]["topLevelComment"]["id"], 
+                                                       summary=summary, max_results=max_results, 
+                                                       text_format=text_format)
 
     print(f"Fetched {len(response['items'])} comments for video ID {video_id}.")
     
