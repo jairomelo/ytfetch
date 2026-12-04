@@ -1,6 +1,6 @@
 from helpers import get_youtube_service
 
-def get_channel_info(channel_id=None, channel_handle=None, summary=False):
+def get_channel_info(channel_id=None, channel_handle=None, summary=False) -> dict:
     youtube = get_youtube_service()
     if channel_id:
         request = youtube.channels().list(
