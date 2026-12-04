@@ -15,10 +15,12 @@ def _build_parser():
     p_playlist = sub.add_parser("playlist", help="Get playlist items.")
     p_playlist.add_argument("--playlist_id", required=True, help="The ID of the YouTube playlist to fetch items from.")
     p_playlist.add_argument("--max_results", type=int, default=50, help="The maximum number of results to fetch. Maximum is 50.")
+    p_playlist.add_argument("--summary", action="store_true", help="Return a summary of the playlist items.")
     
     p_video = sub.add_parser("video", help="Get video comments.")
     p_video.add_argument("--video_id", required=True, help="The ID of the YouTube video to fetch comments from.")
     p_video.add_argument("--post_id", help="The ID of the specific comment to fetch.")
+    p_video.add_argument("--summary", action="store_true", help="Return a summary of the video comments.")
     p_video.add_argument("--max_results", type=int, default=100, help="The maximum number of results to fetch. Maximum is 100.")
     p_video.add_argument("--text_format", choices=['plainText', 'html'], default='plainText', help="The format of the comment text.")
     
@@ -31,9 +33,9 @@ def main(argv=None):
     if args.command == "channel":
         return get_channel_info(args.channel_id, args.channel_handle, args.summary)
     elif args.command == "playlist":
-        return get_playlist_items(args.playlist_id, args.max_results)
+        return get_playlist_items(args.playlist_id, args.max_results, args.summary)
     elif args.command == "video":
-        return get_video_comments(args.video_id, args.post_id, args.max_results, args.text_format)
+        return get_video_comments(args.video_id, args.post_id, args.max_results, args.text_format, args.summary)
     return 0
 
 if __name__ == "__main__":

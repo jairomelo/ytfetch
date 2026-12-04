@@ -26,7 +26,7 @@ def get_channel_info(channel_id=None, channel_handle=None, summary=False):
         }
     return response["items"][0]
     
-def get_playlist_items(playlist_id, max_results=50) -> list:
+def get_playlist_items(playlist_id, max_results=50, summary=False) -> list:
     if max_results > 50:
         raise ValueError("max_results cannot exceed 50.")
     youtube = get_youtube_service()
@@ -36,9 +36,20 @@ def get_playlist_items(playlist_id, max_results=50) -> list:
         maxResults=max_results
     )
     response = request.execute()
+    if summary:
+        return [
+            {
+                "id": item["id"],
+                "title": item["snippet"]["title"],
+                "description": item["snippet"]["description"],
+                "published_at": item["snippet"]["publishedAt"],
+                "video_id": item["snippet"]["resourceId"]["videoId"]
+            }
+            for item in response["items"]
+        ]
     return response["items"]
 
-def get_video_comments(video_id, post_id=None, max_results=100, text_format='plainText') -> list:
+def get_video_comments(video_id, post_id=None, max_results=100, text_format='plainText', summary=False) -> list:
     youtube = get_youtube_service()
     request = youtube.commentThreads().list(
         part="snippet",
@@ -48,5 +59,15 @@ def get_video_comments(video_id, post_id=None, max_results=100, text_format='pla
         textFormat=text_format
     )
     response = request.execute()
+    if summary:
+        return [
+            {
+                "id": item["id"],
+                "author": item["snippet"]["authorDisplayName"],
+                "text": item["snippet"]["textDisplay"],
+                "published_at": item["snippet"]["publishedAt"]
+            }
+            for item in response["items"]
+        ]
     return response["items"]
 
