@@ -1,6 +1,4 @@
 from helpers import get_youtube_service
-from pprint import pprint
-import argparse
 
 def get_channel_info(channel_id=None, channel_handle=None, raw=False):
     youtube = get_youtube_service()
