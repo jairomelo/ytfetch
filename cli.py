@@ -28,7 +28,10 @@ def _build_parser():
 
 def main(argv=None):
     parser = _build_parser()
-    args = parser.parse_args(argv)
+    args, passthrough = parser.parse_known_args(sys.argv[1:] if argv is None else argv)
+    if passthrough:
+        print(f"Warning: Unrecognized arguments: {' '.join(passthrough)}", file=sys.stderr)
+        return 2
 
     if args.command == "channel":
         return get_channel_info(args.channel_id, args.channel_handle, args.summary)
@@ -36,7 +39,7 @@ def main(argv=None):
         return get_playlist_items(args.playlist_id, args.max_results, args.summary)
     elif args.command == "video":
         return get_video_comments(args.video_id, args.post_id, args.max_results, args.text_format, args.summary)
-    return 0
+    return 2
 
 if __name__ == "__main__":
     sys.exit(main())
