@@ -1,13 +1,15 @@
-from helpers import get_youtube_service
+from helpers import get_youtube_service, save_to_json, strip_url
 
 def get_channel_info(channel_id=None, channel_handle=None, summary=False) -> dict:
     youtube = get_youtube_service()
     if channel_id:
+        channel_id = strip_url(channel_id, id_type="channel")
         request = youtube.channels().list(
             part="snippet,statistics",
             id=channel_id
         )
     elif channel_handle:
+        channel_handle = strip_url(channel_handle, id_type="channel")
         request = youtube.channels().list(
             part="snippet,statistics",
             forHandle=channel_handle
@@ -27,6 +29,7 @@ def get_channel_info(channel_id=None, channel_handle=None, summary=False) -> dic
     return response["items"][0]
     
 def get_playlist_items(playlist_id, max_results=50, summary=False) -> list:
+    playlist_id = strip_url(playlist_id, id_type="playlist")
     if max_results > 50:
         raise ValueError("max_results cannot exceed 50.")
     youtube = get_youtube_service()
@@ -78,9 +81,14 @@ def _get_comment_replies(comment_id, max_results=100, text_format='plainText', s
 
 def get_video_comments(video_id, post_id=None, max_results=100, text_format='plainText', 
                        summary=False, only_replies=False, include_replies=False) -> list:
+    
+    video_id = strip_url(video_id, id_type="video")
+    
     if max_results > 100:
             raise ValueError("max_results cannot exceed 100.")
+    
     youtube = get_youtube_service()
+    
     request = youtube.commentThreads().list(
         part="snippet",
         videoId=video_id,
