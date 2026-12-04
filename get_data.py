@@ -49,7 +49,34 @@ def get_playlist_items(playlist_id, max_results=50, summary=False) -> list:
         ]
     return response["items"]
 
-def get_video_comments(video_id, post_id=None, max_results=100, text_format='plainText', summary=False, only_replies=False) -> list:
+def _get_comment_replies(comment_id, max_results=100, text_format='plainText', summary=False) -> list:
+    if max_results > 100:
+        raise ValueError("max_results cannot exceed 100.")
+    youtube = get_youtube_service()
+    request = youtube.comments().list(
+        part="snippet",
+        parentId=comment_id,
+        maxResults=max_results,
+        textFormat=text_format
+    )
+    response = request.execute()
+    
+    print(f"Fetched {len(response['items'])} replies for comment ID {comment_id}.")
+    
+    if summary:
+        for item in response["items"]:
+            comment = item["snippet"]
+            item["summary"] = {
+                "author_display_name": comment["authorDisplayName"],
+                "authorChannelId": comment.get("authorChannelId", {}).get("value"),
+                "text_display": comment["textDisplay"],
+                "like_count": comment["likeCount"],
+                "published_at": comment["publishedAt"]
+            }
+    return response["items"]
+
+
+def get_video_comments(video_id, post_id=None, max_results=100, text_format='plainText', summary=False, only_replies=False, include_replies=False) -> list:
     if max_results > 100:
             raise ValueError("max_results cannot exceed 100.")
     youtube = get_youtube_service()
@@ -64,6 +91,11 @@ def get_video_comments(video_id, post_id=None, max_results=100, text_format='pla
     if only_replies:
         response["items"] = [item for item in response["items"] if item["snippet"].get("totalReplyCount", 0) > 0]
     
+    if include_replies:
+        for item in response["items"]:
+            if "replies" not in item:
+                item["replies"] = _get_comment_replies(item["snippet"]["topLevelComment"]["id"], summary=summary, max_results=max_results, text_format=text_format)
+
     print(f"Fetched {len(response['items'])} comments for video ID {video_id}.")
     
     if summary:

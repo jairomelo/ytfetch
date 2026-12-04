@@ -22,6 +22,7 @@ def _build_parser():
     p_video.add_argument("--post_id", help="The ID of the specific comment to fetch.")
     p_video.add_argument("--summary", action="store_true", help="Return a summary of the video comments.")
     p_video.add_argument("--only_replies", action="store_true", help="Only return comment threads with at least one reply.")
+    p_video.add_argument("--include_replies", action="store_true", help="Include replies to each comment.")
     p_video.add_argument("--max_results", type=int, default=100, help="The maximum number of comment threads to fetch before filtering. Maximum is 100.")
     p_video.add_argument("--text_format", choices=['plainText', 'html'], default='plainText', help="The format of the comment text.")
     
@@ -39,7 +40,7 @@ def main(argv=None):
     elif args.command == "playlist":
         return get_playlist_items(args.playlist_id, args.max_results, args.summary)
     elif args.command == "video":
-        return get_video_comments(args.video_id, args.post_id, args.max_results, args.text_format, args.summary, args.only_replies)
+        return get_video_comments(args.video_id, args.post_id, args.max_results, args.text_format, args.summary, args.only_replies, args.include_replies)
     return 2
 
 if __name__ == "__main__":
