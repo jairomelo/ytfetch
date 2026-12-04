@@ -10,7 +10,7 @@ def _build_parser():
     p_channel = sub.add_parser("channel", help="Get channel information.")
     p_channel.add_argument("--channel_id", help="The ID of the YouTube channel.")
     p_channel.add_argument("--channel_handle", help="The handle of the YouTube channel.")
-    p_channel.add_argument("--raw", action="store_true", help="Return the raw API response.")
+    p_channel.add_argument("--summary", action="store_true", help="Return a summary of the channel information.")
     
     p_playlist = sub.add_parser("playlist", help="Get playlist items.")
     p_playlist.add_argument("--playlist_id", required=True, help="The ID of the YouTube playlist to fetch items from.")
@@ -29,7 +29,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     if args.command == "channel":
-        return get_channel_info(args.channel_id, args.channel_handle, args.raw)
+        return get_channel_info(args.channel_id, args.channel_handle, args.summary)
     elif args.command == "playlist":
         return get_playlist_items(args.playlist_id, args.max_results)
     elif args.command == "video":

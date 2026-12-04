@@ -1,6 +1,6 @@
 from helpers import get_youtube_service
 
-def get_channel_info(channel_id=None, channel_handle=None, raw=False):
+def get_channel_info(channel_id=None, channel_handle=None, summary=False):
     youtube = get_youtube_service()
     if channel_id:
         request = youtube.channels().list(
@@ -15,16 +15,16 @@ def get_channel_info(channel_id=None, channel_handle=None, raw=False):
     else:
         raise ValueError("Either channel_id or channel_handle must be provided.")
     response = request.execute()
-    if raw:
-        return response
-    return {
-        "id": response["items"][0]["id"],
-        "title": response["items"][0]["snippet"]["title"],
-        "description": response["items"][0]["snippet"]["description"],
-        "subscriber_count": response["items"][0]["statistics"]["subscriberCount"],
-        "video_count": response["items"][0]["statistics"]["videoCount"],
-        "view_count": response["items"][0]["statistics"]["viewCount"]
-    }
+    if summary:
+        return {
+            "id": response["items"][0]["id"],
+            "title": response["items"][0]["snippet"]["title"],
+            "description": response["items"][0]["snippet"]["description"],
+            "subscriber_count": response["items"][0]["statistics"]["subscriberCount"],
+            "video_count": response["items"][0]["statistics"]["videoCount"],
+            "view_count": response["items"][0]["statistics"]["viewCount"]
+        }
+    return response["items"][0]
     
 def get_playlist_items(playlist_id, max_results=50) -> list:
     if max_results > 50:
