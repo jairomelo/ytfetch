@@ -42,4 +42,5 @@ def main(argv=None):
     return 2
 
 if __name__ == "__main__":
-    sys.exit(main())
+    result = main()
+    sys.exit(result if result is None or isinstance(result, (int, str)) else str(result))
