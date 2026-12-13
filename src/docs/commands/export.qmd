@@ -1,0 +1,104 @@
+---
+title: "ytfetch export"
+subtitle: "Export cached comments and reports offline from SQLite"
+---
+
+## Synopsis
+
+```bash
+uv run ytfetch export <target_type> <target> [options]
+```
+
+Shortcut for offline (`--cache-only`) exporting. Queries the local SQLite database (`cache/youtube.db`) without contacting the YouTube API and writes fresh comment datasets (`parquet`, `csv`, `jsonl`) plus `report.json` and `report.md`.
+
+Useful when you want a different file format later, want to export into a project-specific `data/` folder, or need to regenerate reports without spending API quota.
+
+## Positional Arguments
+
+| Argument | Allowed Values / Description |
+|---|---|
+| `target_type` | One of `playlist`, `video`, or `channel`. |
+| `target` | Matching URL, `@handle`, or ID already cached in SQLite. |
+
+## Optional Arguments
+
+| Option | Default | Description |
+|---|---|---|
+| `--formats FORMATS` | `parquet` | Comma-separated export formats: `parquet`, `csv`, `jsonl`. |
+| `--out-dir PATH` | `exports/<target_type>_<id>_<timestamp>/` | Destination directory for exported files. |
+| `--db-path PATH` | `cache/youtube.db` | Path to the SQLite cache database. |
+
+## Examples
+
+### 1. Export a cached playlist to Parquet, CSV, and JSONL
+
+```bash
+uv run ytfetch export playlist \
+  "https://youtube.com/playlist?list=PLuhl9TnQPDCnWIhy_KSbtFwXVQnNvgfSh" \
+  --formats parquet,csv,jsonl \
+  --out-dir data/playlist_export
+```
+
+### 2. Export a single video's comments as JSONL for an embedding pipeline
+
+```bash
+uv run ytfetch export video "jNQXAC9IVRw" --formats jsonl --out-dir data/video_jsonl
+```
+
+### 3. Export all cached comments belonging to a channel
+
+```bash
+uv run ytfetch export channel "@jawed" --formats parquet --out-dir data/ted_channel
+```
+
+## Comment Dataset Schema (Text Analysis & Embeddings)
+
+Every exported format (`comments.parquet`, `comments.csv`, `comments.jsonl`) uses the exact same denormalized flat schema with **one row per comment or reply**, ordered by playlist position (when exporting a playlist), thread, top-level-before-reply, and publication timestamp:
+
+| Column | Arrow / Logical Type | Description |
+|---|---|---|
+| `comment_id` | `string` | Unique YouTube comment ID (primary key). |
+| `thread_id` | `string` | Top-level comment ID grouping a comment and all of its replies. |
+| `parent_id` | `string` *(nullable)* | `null` for top-level comments; parent `comment_id` for replies. |
+| `is_reply` | `bool` | `false` for top-level comments, `true` for replies. |
+| `comment_type` | `string` | `"comment"` or `"reply"`. |
+| `video_id` | `string` | YouTube video ID. |
+| `video_title` | `string` | Video title (denormalized for easy filtering/grouping). |
+| `video_published_at` | `string` | Video publication timestamp (ISO-8601 UTC). |
+| `playlist_id` | `string` *(nullable)* | Playlist ID when exported via `playlist`; `null` for direct `video`/`channel` exports. |
+| `channel_id` | `string` | Video owner's YouTube channel ID. |
+| `channel_title` | `string` | Video owner's channel name. |
+| `author_display_name` | `string` | Comment author's display name or `@handle`. |
+| `author_channel_id` | `string` *(nullable)* | Comment author's channel ID. |
+| `author_channel_url` | `string` *(nullable)* | Comment author's channel URL. |
+| `is_channel_owner` | `bool` | `true` when `author_channel_id == channel_id`. |
+| `text_original` | `string` | Raw unmodified comment text from YouTube (`textOriginal`). |
+| `text_clean` | `string` | Lightly normalized text (HTML unescaped, normalized newlines/whitespace; preserves casing, emojis, and punctuation for embeddings). |
+| `char_count` | `int64` | Character length of `text_clean`. |
+| `word_count` | `int64` | Whitespace-delimited word count of `text_clean`. |
+| `like_count` | `int64` | Like count at capture time. |
+| `reply_count` | `int64` | `totalReplyCount` for top-level comments; `0` for replies. |
+| `published_at` | `string` | Comment publication datetime (ISO-8601 UTC). |
+| `updated_at` | `string` | Comment last-edited datetime (ISO-8601 UTC). |
+| `captured_at` | `string` | UTC timestamp when `ytfetch` captured this row. |
+
+### Loading Parquet in Python
+
+```python
+import pyarrow.parquet as pq
+
+table = pq.read_table("data/playlist_export/comments.parquet")
+rows = table.to_pylist()
+
+# Or convert to pandas / polars if installed:
+# df = table.to_pandas()
+```
+
+## Generated Reports (`report.json` & `report.md`)
+
+Every export directory includes both machine-readable (`report.json`) and human-readable (`report.md`) reports containing:
+
+- **Run metadata**: `captured_at`, `target_type`, `target_id`, `mode`, `status`, `quota_units_used`, `api_calls`, `cache_hits`, and the `retrieval_plan`.
+- **Channel summary**: `name`, `slug` (`customUrl`), `channel_id`, `url`, `video_count`, `subscriber_count`, `view_count`, `description`, `published_at`.
+- **Playlist summary** *(for playlists)*: `name`, `playlist_id`, `url`, `declared_video_count`, `fetched_video_count`, `playlist_view_count` (`null` with API note), `computed_total_video_views`, `computed_total_reported_comments`, and fetched top-level/reply totals.
+- **Per-video table**: `video_id`, `url`, `title`, `description`, `duration_iso`, `duration_seconds`, `published_at`, `view_count`, `like_count`, `reported_comment_count`, `fetched_top_level_comments`, `fetched_replies`, `fetched_total_comments`, `availability_status`, `comments_status`, and any `error_message`.
