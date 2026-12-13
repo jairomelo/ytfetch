@@ -2,5 +2,6 @@
 __pycache__/
 .venv
 cache/
+exports/
 tests/
 tmp*

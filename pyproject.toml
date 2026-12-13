@@ -8,11 +8,12 @@ version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = [
     "google-api-python-client>=2.203.0",
+    "pyarrow>=19.0.0",
     "python-dotenv>=1.2.4",
 ]
 
 [project.scripts]
-ytfetch = "cli:main"
+ytfetch = "youtube.cli:main"
 
 [tool.hatch.build.targets.wheel]
-only-include = ["cli.py", "get_data.py", "helpers.py"]
+packages = ["src/youtube"]
