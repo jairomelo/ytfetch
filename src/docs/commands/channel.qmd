@@ -1,0 +1,78 @@
+---
+title: "ytfetch channel"
+subtitle: "Collect channel metadata and optionally traverse the channel's uploads playlist"
+---
+
+## Synopsis
+
+```bash
+uv run ytfetch channel <target> [options]
+```
+
+Retrieves channel profile details (`title`, `customUrl` slug, subscriber count, video count, channel views, description, and `uploads` playlist ID), caches them in SQLite, and generates `report.json` and `report.md`.
+
+By default, `ytfetch channel` fetches **channel metadata only** (and summarizes any videos for that channel already cached in SQLite). Pass `--include-uploads` to traverse the channel's entire `uploads` playlist and collect video stats and comments.
+
+## Positional Arguments
+
+| Argument | Description |
+|---|---|
+| `target` | Channel URL (`https://www.youtube.com/@handle`, `https://www.youtube.com/channel/UC...`), bare `@handle`, or raw channel ID (`UC...`). |
+
+## Optional Arguments
+
+| Option | Default | Description |
+|---|---|---|
+| `--include-uploads` | `false` | Traverse the channel's `uploads` playlist (`contentDetails.relatedPlaylists.uploads`) and run the video metadata + comment collection pipeline across all uploaded videos. |
+| `--sample` | `false` | *(Used with `--include-uploads`)* Pre-scan uploaded videos and retrieve a budget-bounded `order=relevance` sample per video. |
+| `--sample-max INT` | `500` | Target maximum comments per video in `--sample` mode. |
+| `--quota-budget INT` | `1500` *(when `--sample`)* | Quota unit budget used to auto-scale per-video caps across the uploads playlist. |
+| `--max-comments INT` | `None` *(unlimited)* | Explicit comment cap per uploaded video. |
+| `--dry-run` | `false` | Print the retrieval/quota plan without fetching comments. Combine with `--include-uploads` to estimate the cost of collecting an entire channel. |
+| `--skip-comments` | `false` | Collect metadata and generate reports without fetching comments. |
+| `--formats FORMATS` | `parquet` | Comma-separated export formats: `parquet`, `csv`, `jsonl`. |
+| `--out-dir PATH` | `exports/channel_<id>_<timestamp>/` | Custom output directory (uses `playlist_<uploads_id>_<timestamp>/` when `--include-uploads` is set). |
+| `--db-path PATH` | `cache/youtube.db` | SQLite cache database path. |
+| `--refresh` | `false` | Force re-fetching channel metadata (and uploads/comments when `--include-uploads` is set). |
+| `--cache-only` | `false` | Export strictly from SQLite with zero API calls. |
+| `--metadata-ttl-hours FLOAT` | `24.0` | Metadata cache TTL in hours. |
+
+## Examples
+
+### 1. Fetch channel profile and generate a channel report
+
+```bash
+uv run ytfetch channel "@jawed"
+```
+
+### 2. Estimate quota before sampling an entire channel's uploads
+
+```bash
+uv run ytfetch channel "https://www.youtube.com/@jawed" \
+  --include-uploads \
+  --sample \
+  --sample-max 200 \
+  --quota-budget 1000 \
+  --dry-run
+```
+
+### 3. Sample comments across a channel's uploads playlist
+
+```bash
+uv run ytfetch channel "@jawed" \
+  --include-uploads \
+  --sample \
+  --sample-max 200 \
+  --quota-budget 1000 \
+  --formats parquet
+```
+
+### 4. Fetch channel metadata by raw channel ID
+
+```bash
+uv run ytfetch channel "UC4QobU6STFB0P71PMvOGN5A" --out-dir data/channel_report
+```
+
+::: {.callout-note}
+YouTube Data API v3 `channels.list` exposes `snippet.title` and `snippet.customUrl` (the `@handle` slug), not a separate legal owner field. Both `name` and `slug` are included in `report.json` and `report.md`.
+:::
