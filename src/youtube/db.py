@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Collection
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
@@ -130,6 +131,16 @@ def is_fresh(fetched_at: str | None, ttl_hours: float) -> bool:
     return (datetime.now(timezone.utc) - dt) < timedelta(hours=ttl_hours)
 
 
+def _video_exclusion_clause(
+    column: str, exclude_video_ids: Collection[str] | None
+) -> tuple[str, tuple[str, ...]]:
+    excluded = tuple(dict.fromkeys(v for v in (exclude_video_ids or ()) if v))
+    if not excluded:
+        return "", ()
+    placeholders = ",".join("?" for _ in excluded)
+    return f" AND {column} NOT IN ({placeholders})", excluded
+
+
 class YouTubeDatabase:
     def __init__(self, db_path: str | Path = DEFAULT_DB_PATH) -> None:
         self.db_path = Path(db_path)
@@ -244,16 +255,19 @@ class YouTubeDatabase:
                 items,
             )
 
-    def get_playlist_videos(self, playlist_id: str) -> list[dict[str, Any]]:
+    def get_playlist_videos(
+        self, playlist_id: str, *, exclude_video_ids: Collection[str] | None = None
+    ) -> list[dict[str, Any]]:
+        clause, excluded_params = _video_exclusion_clause("pi.video_id", exclude_video_ids)
         rows = self.conn.execute(
-            """
+            f"""
             SELECT v.*, pi.position AS playlist_position, pi.added_at AS playlist_added_at
             FROM playlist_items pi
             JOIN videos v ON v.video_id = pi.video_id
-            WHERE pi.playlist_id = ?
+            WHERE pi.playlist_id = ?{clause}
             ORDER BY pi.position ASC
             """,
-            (playlist_id,),
+            (playlist_id, *excluded_params),
         ).fetchall()
         return [dict(r) for r in rows]
 
@@ -273,14 +287,17 @@ class YouTubeDatabase:
         ).fetchone()
         return dict(row) if row else None
 
-    def get_channel_videos(self, channel_id: str) -> list[dict[str, Any]]:
+    def get_channel_videos(
+        self, channel_id: str, *, exclude_video_ids: Collection[str] | None = None
+    ) -> list[dict[str, Any]]:
+        clause, excluded_params = _video_exclusion_clause("video_id", exclude_video_ids)
         rows = self.conn.execute(
-            """
+            f"""
             SELECT * FROM videos
-            WHERE channel_id = ?
+            WHERE channel_id = ?{clause}
             ORDER BY published_at DESC, video_id ASC
             """,
-            (channel_id,),
+            (channel_id, *excluded_params),
         ).fetchall()
         return [dict(r) for r in rows]
 
@@ -573,9 +590,16 @@ class YouTubeDatabase:
     # ------------------------------------------------------------------
     # Export Queries
     # ------------------------------------------------------------------
-    def query_export_rows(self, target_type: str, target_id: str) -> list[dict[str, Any]]:
+    def query_export_rows(
+        self,
+        target_type: str,
+        target_id: str,
+        *,
+        exclude_video_ids: Collection[str] | None = None,
+    ) -> list[dict[str, Any]]:
         if target_type == "playlist":
-            sql = """
+            clause, excluded_params = _video_exclusion_clause("pi.video_id", exclude_video_ids)
+            sql = f"""
             SELECT
                 c.comment_id,
                 c.thread_id,
@@ -605,12 +629,13 @@ class YouTubeDatabase:
             JOIN videos v ON v.video_id = pi.video_id
             JOIN comments c ON c.video_id = v.video_id
             LEFT JOIN channels ch ON ch.channel_id = v.channel_id
-            WHERE pi.playlist_id = ?
+            WHERE pi.playlist_id = ?{clause}
             ORDER BY pi.position ASC, c.thread_id ASC, c.is_reply ASC, c.published_at ASC, c.comment_id ASC
             """
-            params = (target_id,)
+            params = (target_id, *excluded_params)
         elif target_type == "channel":
-            sql = """
+            clause, excluded_params = _video_exclusion_clause("v.video_id", exclude_video_ids)
+            sql = f"""
             SELECT
                 c.comment_id,
                 c.thread_id,
@@ -639,12 +664,13 @@ class YouTubeDatabase:
             FROM videos v
             JOIN comments c ON c.video_id = v.video_id
             LEFT JOIN channels ch ON ch.channel_id = v.channel_id
-            WHERE v.channel_id = ?
+            WHERE v.channel_id = ?{clause}
             ORDER BY v.published_at DESC, c.thread_id ASC, c.is_reply ASC, c.published_at ASC, c.comment_id ASC
             """
-            params = (target_id,)
+            params = (target_id, *excluded_params)
         elif target_type == "video":
-            sql = """
+            clause, excluded_params = _video_exclusion_clause("c.video_id", exclude_video_ids)
+            sql = f"""
             SELECT
                 c.comment_id,
                 c.thread_id,
@@ -673,10 +699,10 @@ class YouTubeDatabase:
             FROM comments c
             JOIN videos v ON v.video_id = c.video_id
             LEFT JOIN channels ch ON ch.channel_id = v.channel_id
-            WHERE c.video_id = ?
+            WHERE c.video_id = ?{clause}
             ORDER BY c.thread_id ASC, c.is_reply ASC, c.published_at ASC, c.comment_id ASC
             """
-            params = (target_id,)
+            params = (target_id, *excluded_params)
         else:
             raise ValueError(f"Unsupported target_type: {target_type}")
 

@@ -18,6 +18,7 @@ _DURATION_RE = re.compile(
     r"^P(?:(?P<days>\d+)D)?(?:T(?:(?P<hours>\d+)H)?(?:(?P<minutes>\d+)M)?(?:(?P<seconds>\d+)S)?)?$"
 )
 _CHANNEL_ID_RE = re.compile(r"^UC[A-Za-z0-9_-]{20,}$")
+_VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 _WHITESPACE_LINE_RE = re.compile(r"[ \t\u00a0]+")
 _MULTI_NEWLINE_RE = re.compile(r"\n{3,}")
 _SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9._-]+")
@@ -119,6 +120,17 @@ def resolve_channel_identifier(value: str) -> tuple[str | None, str | None]:
     if _CHANNEL_ID_RE.match(extracted):
         return extracted, None
     return None, extracted if extracted.startswith("@") else f"@{extracted}"
+
+
+def resolve_video_id(value: str) -> str:
+    """Return a normalized YouTube video ID from a URL or raw ID."""
+    raw = (value or "").strip()
+    if not raw:
+        raise ValueError("Video URL or ID cannot be empty.")
+    extracted = strip_url(raw, id_type="video").strip()
+    if not extracted or not _VIDEO_ID_RE.match(extracted):
+        raise ValueError(f"Could not extract a YouTube video ID from '{value}'.")
+    return extracted
 
 
 def video_url(video_id: str) -> str:

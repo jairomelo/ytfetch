@@ -19,7 +19,7 @@ from youtube.get_data import (
     fetch_video_comments,
     fetch_video_metadata,
 )
-from youtube.helpers import sanitize_filename, strip_url
+from youtube.helpers import resolve_video_id, sanitize_filename, strip_url
 from youtube.planner import build_retrieval_plan, format_plan_summary
 
 _VALID_FORMATS = {"parquet", "csv", "jsonl"}
@@ -35,12 +35,24 @@ def _parse_formats(raw: str) -> list[str]:
     return list(dict.fromkeys(parts))
 
 
+def _parse_excluded_videos(raw_values: list[str] | None) -> list[str]:
+    if not raw_values:
+        return []
+    parsed = [resolve_video_id(val) for val in raw_values]
+    return list(dict.fromkeys(parsed))
+
+
 def _default_out_dir(target_type: str, target_id: str) -> Path:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     return Path("exports") / f"{target_type}_{sanitize_filename(target_id)}_{stamp}"
 
 
-def _add_common_args(parser: argparse.ArgumentParser, *, include_fetch_flags: bool = True) -> None:
+def _add_common_args(
+    parser: argparse.ArgumentParser,
+    *,
+    include_fetch_flags: bool = True,
+    include_exclude_video: bool = False,
+) -> None:
     parser.add_argument(
         "--formats",
         default="parquet",
@@ -56,6 +68,15 @@ def _add_common_args(parser: argparse.ArgumentParser, *, include_fetch_flags: bo
         default=str(DEFAULT_DB_PATH),
         help=f"SQLite cache database path (default: {DEFAULT_DB_PATH}).",
     )
+    if include_exclude_video:
+        parser.add_argument(
+            "--exclude-video",
+            action="append",
+            default=[],
+            dest="exclude_videos",
+            metavar="URL_OR_ID",
+            help="YouTube video URL or ID to exclude from planning, fetching, exports, and reports (repeatable).",
+        )
     if include_fetch_flags:
         parser.add_argument(
             "--sample",
@@ -117,7 +138,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p_pl = sub.add_parser("playlist", help="Collect playlist metadata, video stats, and comments.")
     p_pl.add_argument("target", help="YouTube playlist URL or playlist ID.")
-    _add_common_args(p_pl)
+    _add_common_args(p_pl, include_exclude_video=True)
 
     p_vid = sub.add_parser("video", help="Collect single video metadata and comments.")
     p_vid.add_argument("target", help="YouTube video URL or video ID.")
@@ -130,7 +151,7 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Also traverse the channel's uploads playlist and fetch video comments.",
     )
-    _add_common_args(p_ch)
+    _add_common_args(p_ch, include_exclude_video=True)
 
     p_exp = sub.add_parser("export", help="Export cached data and reports offline from SQLite.")
     p_exp.add_argument(
@@ -139,7 +160,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Entity type to export from cache.",
     )
     p_exp.add_argument("target", help="YouTube URL, @handle, or ID.")
-    _add_common_args(p_exp, include_fetch_flags=False)
+    _add_common_args(p_exp, include_fetch_flags=False, include_exclude_video=True)
 
     return parser
 
@@ -156,6 +177,7 @@ def _run_comment_pipeline(
     formats: list[str],
     tracker: QuotaTracker,
     youtube: Any = None,
+    excluded_video_ids: list[str] | None = None,
 ) -> int:
     sample_mode = bool(getattr(args, "sample", False))
     cache_only = bool(getattr(args, "cache_only", False))
@@ -163,6 +185,8 @@ def _run_comment_pipeline(
     dry_run = bool(getattr(args, "dry_run", False))
     refresh = bool(getattr(args, "refresh", False))
     mode_label = "cache_only" if cache_only else ("sample" if sample_mode else "full")
+    excluded_ids = list(excluded_video_ids or ())
+    excluded_set = set(excluded_ids)
 
     plan = build_retrieval_plan(
         videos,
@@ -171,6 +195,7 @@ def _run_comment_pipeline(
         quota_budget=getattr(args, "quota_budget", None),
         max_comments=getattr(args, "max_comments", None),
         refresh=refresh,
+        exclude_video_ids=excluded_ids,
     )
 
     if dry_run:
@@ -189,8 +214,10 @@ def _run_comment_pipeline(
         try:
             for video in videos:
                 vid = video["video_id"]
-                plan_item = plan_by_id[vid]
-                if plan_item.action == "skip":
+                if vid in excluded_set:
+                    continue
+                plan_item = plan_by_id.get(vid)
+                if plan_item is None or plan_item.action == "skip":
                     continue
                 written = fetch_video_comments(
                     db,
@@ -209,12 +236,12 @@ def _run_comment_pipeline(
 
     # Reload latest video rows after comment fetching
     if target_type == "playlist":
-        latest_videos = db.get_playlist_videos(target_id)
+        latest_videos = db.get_playlist_videos(target_id, exclude_video_ids=excluded_ids)
     elif target_type == "channel":
-        latest_videos = db.get_channel_videos(target_id)
+        latest_videos = db.get_channel_videos(target_id, exclude_video_ids=excluded_ids)
     else:
         v_row = db.get_video(target_id)
-        latest_videos = [v_row] if v_row else []
+        latest_videos = [v_row] if (v_row and v_row["video_id"] not in excluded_set) else []
 
     db.finish_run(
         run_id,
@@ -239,10 +266,13 @@ def _run_comment_pipeline(
         videos=latest_videos,
         plan_summary=plan.to_dict(),
         notes=notes,
+        excluded_video_ids=excluded_ids,
     )
 
     out_dir = Path(args.out_dir) if args.out_dir else _default_out_dir(target_type, target_id)
-    export_comments = not skip_comments or bool(db.query_export_rows(target_type, target_id))
+    export_comments = not skip_comments or bool(
+        db.query_export_rows(target_type, target_id, exclude_video_ids=excluded_ids)
+    )
     written_files = export_bundle(
         db,
         out_dir=out_dir,
@@ -251,11 +281,13 @@ def _run_comment_pipeline(
         formats=formats,
         report=report,
         export_comments=export_comments,
+        exclude_video_ids=excluded_ids,
     )
 
     print(f"Status: {status} | Mode: {mode_label}")
+    excluded_suffix = f" (excluded: {len(excluded_ids)})" if excluded_ids else ""
     print(
-        f"Videos: {len(latest_videos)} | New comments written: {comments_written} | "
+        f"Videos: {len(latest_videos)}{excluded_suffix} | New comments written: {comments_written} | "
         f"Quota units: {tracker.units_used} (cache hits: {tracker.cache_hits})"
     )
     for label, path in written_files.items():
@@ -270,6 +302,7 @@ def main(argv: list[str] | None = None, youtube: Any = None) -> int:
 
     try:
         formats = _parse_formats(args.formats)
+        excluded_video_ids = _parse_excluded_videos(getattr(args, "exclude_videos", None))
     except ValueError as err:
         print(f"Error: {err}", file=sys.stderr)
         return 2
@@ -297,6 +330,7 @@ def main(argv: list[str] | None = None, youtube: Any = None) -> int:
                     ttl_hours=args.metadata_ttl_hours,
                     refresh=args.refresh,
                     cache_only=args.cache_only,
+                    exclude_video_ids=excluded_video_ids,
                     tracker=tracker,
                 )
                 return _run_comment_pipeline(
@@ -310,6 +344,7 @@ def main(argv: list[str] | None = None, youtube: Any = None) -> int:
                     formats=formats,
                     tracker=tracker,
                     youtube=youtube,
+                    excluded_video_ids=excluded_video_ids,
                 )
 
             if target_type == "video":
@@ -322,17 +357,20 @@ def main(argv: list[str] | None = None, youtube: Any = None) -> int:
                     cache_only=args.cache_only,
                     tracker=tracker,
                 )
+                excluded_set = set(excluded_video_ids)
+                videos = [] if video["video_id"] in excluded_set else [video]
                 return _run_comment_pipeline(
                     db,
                     target_type="video",
                     target_id=video["video_id"],
-                    videos=[video],
+                    videos=videos,
                     channel=channel,
                     playlist=None,
                     args=args,
                     formats=formats,
                     tracker=tracker,
                     youtube=youtube,
+                    excluded_video_ids=excluded_video_ids,
                 )
 
             if target_type == "channel":
@@ -354,6 +392,7 @@ def main(argv: list[str] | None = None, youtube: Any = None) -> int:
                         ttl_hours=args.metadata_ttl_hours,
                         refresh=args.refresh,
                         cache_only=args.cache_only,
+                        exclude_video_ids=excluded_video_ids,
                         tracker=tracker,
                     )
                     return _run_comment_pipeline(
@@ -367,9 +406,12 @@ def main(argv: list[str] | None = None, youtube: Any = None) -> int:
                         formats=formats,
                         tracker=tracker,
                         youtube=youtube,
+                        excluded_video_ids=excluded_video_ids,
                     )
 
-                videos = db.get_channel_videos(channel["channel_id"])
+                videos = db.get_channel_videos(
+                    channel["channel_id"], exclude_video_ids=excluded_video_ids
+                )
                 if not include_uploads and command == "channel":
                     args.skip_comments = True
                 return _run_comment_pipeline(
@@ -383,6 +425,7 @@ def main(argv: list[str] | None = None, youtube: Any = None) -> int:
                     formats=formats,
                     tracker=tracker,
                     youtube=youtube,
+                    excluded_video_ids=excluded_video_ids,
                 )
 
     except (CacheMissError, ResourceNotFoundError, ValueError) as err:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from collections.abc import Collection
+from dataclasses import asdict, dataclass, field
 import math
 from typing import Any
 
@@ -32,6 +33,7 @@ class RetrievalPlan:
     estimated_quota_units: int
     warnings: list[str]
     items: list[VideoPlanItem]
+    excluded_video_ids: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -39,6 +41,7 @@ class RetrievalPlan:
             "total_videos": self.total_videos,
             "eligible_videos": self.eligible_videos,
             "skipped_videos": self.skipped_videos,
+            "excluded_video_ids": self.excluded_video_ids,
             "total_reported_comments": self.total_reported_comments,
             "requested_cap_per_video": self.requested_cap_per_video,
             "effective_cap_per_video": self.effective_cap_per_video,
@@ -100,12 +103,17 @@ def build_retrieval_plan(
     quota_budget: int | None = None,
     max_comments: int | None = None,
     refresh: bool = False,
+    exclude_video_ids: Collection[str] | None = None,
 ) -> RetrievalPlan:
     mode = "sample" if sample else "full"
     requested_cap = max_comments if max_comments is not None else (sample_max if sample else None)
     effective_budget = quota_budget if quota_budget is not None else (1500 if sample else None)
 
-    classifications = [(v, *_classify_video(v, mode, refresh)) for v in videos]
+    excluded_list = list(dict.fromkeys(v for v in (exclude_video_ids or ()) if v))
+    excluded_set = set(excluded_list)
+    active_videos = [v for v in videos if v["video_id"] not in excluded_set]
+
+    classifications = [(v, *_classify_video(v, mode, refresh)) for v in active_videos]
     eligible = [(v, action, reason) for v, action, reason in classifications if action != "skip"]
 
     warnings: list[str] = []
@@ -193,9 +201,9 @@ def build_retrieval_plan(
 
     return RetrievalPlan(
         mode=mode,
-        total_videos=len(videos),
+        total_videos=len(active_videos),
         eligible_videos=len(eligible),
-        skipped_videos=len(videos) - len(eligible),
+        skipped_videos=len(active_videos) - len(eligible),
         total_reported_comments=total_reported,
         requested_cap_per_video=requested_cap,
         effective_cap_per_video=effective_cap,
@@ -204,6 +212,7 @@ def build_retrieval_plan(
         estimated_quota_units=est_total_units,
         warnings=warnings,
         items=items,
+        excluded_video_ids=excluded_list,
     )
 
 
@@ -211,12 +220,20 @@ def format_plan_summary(plan: RetrievalPlan) -> str:
     lines = [
         f"Retrieval Plan ({plan.mode.upper()} mode):",
         f"  Videos: {plan.total_videos} total | {plan.eligible_videos} to fetch | {plan.skipped_videos} skipped",
-        f"  Reported comments across videos: {plan.total_reported_comments:,}",
-        f"  Cap per video: {plan.effective_cap_per_video if plan.effective_cap_per_video is not None else 'unlimited'}",
-        f"  Estimated comments to fetch: {plan.estimated_total_comments:,}",
-        f"  Estimated quota units (comments): {plan.estimated_quota_units:,}"
-        + (f" (budget: {plan.quota_budget:,})" if plan.quota_budget is not None else ""),
     ]
+    if plan.excluded_video_ids:
+        lines.append(
+            f"  Excluded videos: {len(plan.excluded_video_ids)} ({', '.join(plan.excluded_video_ids)})"
+        )
+    lines.extend(
+        [
+            f"  Reported comments across videos: {plan.total_reported_comments:,}",
+            f"  Cap per video: {plan.effective_cap_per_video if plan.effective_cap_per_video is not None else 'unlimited'}",
+            f"  Estimated comments to fetch: {plan.estimated_total_comments:,}",
+            f"  Estimated quota units (comments): {plan.estimated_quota_units:,}"
+            + (f" (budget: {plan.quota_budget:,})" if plan.quota_budget is not None else ""),
+        ]
+    )
     for w in plan.warnings:
         lines.append(f"  [WARN] {w}")
     return "\n".join(lines)

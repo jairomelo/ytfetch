@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass
 import json
 import random
@@ -341,17 +342,51 @@ def fetch_playlist(
     ttl_hours: float = 24.0,
     refresh: bool = False,
     cache_only: bool = False,
+    exclude_video_ids: Collection[str] | None = None,
     tracker: QuotaTracker | None = None,
     sleep_fn: Callable[[float], None] = time.sleep,
 ) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, Any] | None]:
     tracker = tracker or QuotaTracker()
     playlist_id = strip_url(playlist_input, id_type="playlist")
+    excluded_set = {v for v in (exclude_video_ids or ()) if v}
     cached_playlist = db.get_playlist(playlist_id)
     if cached_playlist and (
         cache_only or (not refresh and is_fresh(cached_playlist["fetched_at"], ttl_hours))
     ):
         tracker.cache_hits += 1
-        videos = db.get_playlist_videos(playlist_id)
+        if not cache_only:
+            missing_ids = [
+                vid
+                for vid in db.get_playlist_video_ids(playlist_id)
+                if vid not in excluded_set and db.get_video(vid) is None
+            ]
+            if missing_ids:
+                if youtube is None:
+                    youtube = get_youtube_service_lazy()
+                _ensure_videos_cached(
+                    db,
+                    youtube,
+                    missing_ids,
+                    ttl_hours=ttl_hours,
+                    refresh=refresh,
+                    tracker=tracker,
+                    sleep_fn=sleep_fn,
+                )
+                newly_fetched = [db.get_video(vid) for vid in missing_ids]
+                new_channel_ids = [
+                    v["channel_id"] for v in newly_fetched if v and v.get("channel_id")
+                ]
+                if new_channel_ids:
+                    _ensure_channels_cached(
+                        db,
+                        youtube,
+                        new_channel_ids,
+                        ttl_hours=ttl_hours,
+                        refresh=refresh,
+                        tracker=tracker,
+                        sleep_fn=sleep_fn,
+                    )
+        videos = db.get_playlist_videos(playlist_id, exclude_video_ids=excluded_set)
         channel = (
             db.get_channel(channel_id=cached_playlist["channel_id"])
             if cached_playlist.get("channel_id")
@@ -427,7 +462,7 @@ def fetch_playlist(
 
     db.replace_playlist_items(playlist_id, ordered_items)
 
-    video_ids = [item["video_id"] for item in ordered_items]
+    video_ids = [item["video_id"] for item in ordered_items if item["video_id"] not in excluded_set]
     _ensure_videos_cached(
         db,
         youtube,
@@ -438,7 +473,7 @@ def fetch_playlist(
         sleep_fn=sleep_fn,
     )
 
-    videos = db.get_playlist_videos(playlist_id)
+    videos = db.get_playlist_videos(playlist_id, exclude_video_ids=excluded_set)
     channel_ids = [pl_snippet.get("channelId")] + [v.get("channel_id") for v in videos]
     _ensure_channels_cached(
         db,

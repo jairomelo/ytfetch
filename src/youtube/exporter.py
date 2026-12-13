@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Collection
 import csv
 import json
 from pathlib import Path
@@ -136,8 +137,11 @@ def build_report_data(
     videos: list[dict[str, Any]] | None = None,
     plan_summary: dict[str, Any] | None = None,
     notes: list[str] | None = None,
+    excluded_video_ids: Collection[str] | None = None,
 ) -> dict[str, Any]:
-    videos = videos or []
+    excluded_list = list(dict.fromkeys(v for v in (excluded_video_ids or ()) if v))
+    excluded_set = set(excluded_list)
+    videos = [v for v in (videos or []) if v["video_id"] not in excluded_set]
     video_ids = [v["video_id"] for v in videos]
     comment_counts = db.count_comments_by_video(video_ids)
 
@@ -233,6 +237,7 @@ def build_report_data(
             "quota_units_used": quota_units_used,
             "api_calls": api_calls,
             "cache_hits": cache_hits,
+            "excluded_video_ids": excluded_list,
             "notes": notes or [],
         },
         "retrieval_plan": plan_summary,
@@ -260,8 +265,13 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         f"- **Target**: `{run['target_type']}` (`{run['target_id']}`)",
         f"- **Mode**: `{run['mode']}` | **Status**: `{run['status']}`",
         f"- **API Quota Used**: `{run['quota_units_used']}` units (`{run['api_calls']}` API calls, `{run['cache_hits']}` cache hits)",
-        "",
     ]
+    if run.get("excluded_video_ids"):
+        excluded_formatted = ", ".join(f"`{vid}`" for vid in run["excluded_video_ids"])
+        lines.append(
+            f"- **Excluded Videos**: {len(run['excluded_video_ids'])} ({excluded_formatted})"
+        )
+    lines.append("")
 
     if run.get("notes"):
         lines.append("## Notes")
@@ -338,13 +348,16 @@ def export_bundle(
     formats: list[str],
     report: dict[str, Any],
     export_comments: bool = True,
+    exclude_video_ids: Collection[str] | None = None,
 ) -> dict[str, Path]:
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
     written: dict[str, Path] = {}
 
     if export_comments:
-        rows = db.query_export_rows(target_type, target_id)
+        rows = db.query_export_rows(
+            target_type, target_id, exclude_video_ids=exclude_video_ids
+        )
         for fmt in formats:
             fmt_clean = fmt.strip().lower()
             if fmt_clean == "parquet":
