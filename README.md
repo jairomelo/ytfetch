@@ -62,7 +62,7 @@ Full documentation lives in `src/docs/` (Quarto) and is published under `docs/`.
 
 ## Context & Disclaimer
 
-This tool was developed as an informal helper script in the context of a Digital Humanities research consultation for a student at UC Santa Barbara. It is **not** an official, endorsed, or institutionally maintained project of the UCSB Library or the Research Data Services Department.
+This tool was developed as a reusable helper utility to support Digital Humanities research facilitation and consultations. It is provided as-is and is **not** an official, endorsed, or institutionally maintained project of the UCSB Library or the Research Data Services Department.
 
 Users are responsible for complying with the [YouTube API Services Terms of Service](https://developers.google.com/youtube/terms/api-services-terms-of-service) and any applicable institutional research ethics or IRB requirements when collecting and analyzing comment data.
 
