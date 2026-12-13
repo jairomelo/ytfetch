@@ -30,6 +30,7 @@ Private or deleted videos in the playlist are recorded as `availability_status =
 | `--dry-run` | `false` | Fetch or read cached metadata, print the retrieval plan and estimated quota units, and exit `0` without fetching comments or writing export files. |
 | `--skip-comments` | `false` | Fetch playlist, channel, and video metadata and write `report.json`/`report.md` without calling comment endpoints. |
 | `--formats FORMATS` | `parquet` | Comma-separated comment export formats: `parquet`, `csv`, `jsonl`. |
+| `--exclude-video URL_OR_ID` | `[]` | Repeatable. YouTube video URL or video ID to skip during metadata/comment planning and fetching, and omit from exports and reports. |
 | `--out-dir PATH` | `exports/playlist_<id>_<timestamp>/` | Directory where comment datasets and reports are written. |
 | `--db-path PATH` | `cache/youtube.db` | Path to the SQLite cache and checkpoint database. |
 | `--refresh` | `false` | Ignore metadata TTL (24h) and completed comment cache, forcing fresh API requests. |
@@ -84,6 +85,15 @@ Any video whose total comments were already exhausted during sampling (`comments
 uv run ytfetch playlist "PLuhl9TnQPDCnWIhy_KSbtFwXVQnNvgfSh" \
   --skip-comments \
   --out-dir data/playlist_overview
+```
+
+### 5. Skip unwanted videos while fetching and exporting
+
+```bash
+uv run ytfetch playlist "PLuhl9TnQPDCnWIhy_KSbtFwXVQnNvgfSh" \
+  --exclude-video "https://www.youtube.com/watch?v=jNQXAC9IVRw" \
+  --exclude-video "dQw4w9WgXcQ" \
+  --sample
 ```
 
 ::: {.callout-note}

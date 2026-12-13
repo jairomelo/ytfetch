@@ -25,6 +25,7 @@ Useful when you want a different file format later, want to export into a projec
 | Option | Default | Description |
 |---|---|---|
 | `--formats FORMATS` | `parquet` | Comma-separated export formats: `parquet`, `csv`, `jsonl`. |
+| `--exclude-video URL_OR_ID` | `[]` | Repeatable. YouTube video URL or video ID to exclude from exported comment datasets and reports. |
 | `--out-dir PATH` | `exports/<target_type>_<id>_<timestamp>/` | Destination directory for exported files. |
 | `--db-path PATH` | `cache/youtube.db` | Path to the SQLite cache database. |
 
@@ -49,6 +50,16 @@ uv run ytfetch export video "jNQXAC9IVRw" --formats jsonl --out-dir data/video_j
 
 ```bash
 uv run ytfetch export channel "@jawed" --formats parquet --out-dir data/ted_channel
+```
+
+### 4. Export a cached playlist while excluding specific videos
+
+```bash
+uv run ytfetch export playlist "PLuhl9TnQPDCnWIhy_KSbtFwXVQnNvgfSh" \
+  --exclude-video "https://youtu.be/jNQXAC9IVRw" \
+  --exclude-video "dQw4w9WgXcQ" \
+  --formats parquet \
+  --out-dir data/playlist_filtered
 ```
 
 ## Comment Dataset Schema (Text Analysis & Embeddings)

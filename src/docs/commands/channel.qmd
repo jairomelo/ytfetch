@@ -31,6 +31,7 @@ By default, `ytfetch channel` fetches **channel metadata only** (and summarizes 
 | `--dry-run` | `false` | Print the retrieval/quota plan without fetching comments. Combine with `--include-uploads` to estimate the cost of collecting an entire channel. |
 | `--skip-comments` | `false` | Collect metadata and generate reports without fetching comments. |
 | `--formats FORMATS` | `parquet` | Comma-separated export formats: `parquet`, `csv`, `jsonl`. |
+| `--exclude-video URL_OR_ID` | `[]` | Repeatable. YouTube video URL or video ID to skip during planning/fetching (with `--include-uploads`) and omit from exports and reports. |
 | `--out-dir PATH` | `exports/channel_<id>_<timestamp>/` | Custom output directory (uses `playlist_<uploads_id>_<timestamp>/` when `--include-uploads` is set). |
 | `--db-path PATH` | `cache/youtube.db` | SQLite cache database path. |
 | `--refresh` | `false` | Force re-fetching channel metadata (and uploads/comments when `--include-uploads` is set). |
