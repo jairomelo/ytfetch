@@ -81,7 +81,7 @@ Any video whose total comments were already exhausted during sampling (`comments
 ### 4. Generate a playlist metadata report only (no comments)
 
 ```bash
-uv run ytfetch playlist "PLL_8Ttk9r6sVxqdURi-omxquerdeuhFLe" \
+uv run ytfetch playlist "PLq_DVMr7CmlKfS0khbm98d1EimvfrLXKx" \
   --skip-comments \
   --out-dir data/playlist_overview
 ```
