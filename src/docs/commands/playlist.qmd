@@ -42,7 +42,7 @@ Private or deleted videos in the playlist are recorded as `availability_status =
 
 ```bash
 uv run ytfetch playlist \
-  "https://www.youtube.com/playlist?list=PLq_DVMr7CmlKfS0khbm98d1EimvfrLXKx" \
+  "https://www.youtube.com/playlist?list=PLuhl9TnQPDCnWIhy_KSbtFwXVQnNvgfSh" \
   --sample --dry-run
 ```
 
@@ -50,18 +50,18 @@ Example output:
 
 ```text
 Retrieval Plan (SAMPLE mode):
-  Videos: 30 total | 30 to fetch | 0 skipped
-  Reported comments across videos: 758
+  Videos: 4 total | 4 to fetch | 0 skipped
+  Reported comments across videos: 10,674,199
   Cap per video: 500
-  Estimated comments to fetch: 758
-  Estimated quota units (comments): 32 (budget: 1,500)
+  Estimated comments to fetch: 2,000
+  Estimated quota units (comments): 20 (budget: 1,500)
 ```
 
 ### 2. Fetch an exploratory PoC sample (1,000 comments/video)
 
 ```bash
 uv run ytfetch playlist \
-  "https://www.youtube.com/playlist?list=PLq_DVMr7CmlKfS0khbm98d1EimvfrLXKx" \
+  "https://www.youtube.com/playlist?list=PLuhl9TnQPDCnWIhy_KSbtFwXVQnNvgfSh" \
   --sample \
   --sample-max 1000 \
   --formats parquet,csv \
@@ -72,7 +72,7 @@ uv run ytfetch playlist \
 
 ```bash
 uv run ytfetch playlist \
-  "https://www.youtube.com/playlist?list=PLq_DVMr7CmlKfS0khbm98d1EimvfrLXKx" \
+  "https://www.youtube.com/playlist?list=PLuhl9TnQPDCnWIhy_KSbtFwXVQnNvgfSh" \
   --formats parquet
 ```
 
@@ -81,7 +81,7 @@ Any video whose total comments were already exhausted during sampling (`comments
 ### 4. Generate a playlist metadata report only (no comments)
 
 ```bash
-uv run ytfetch playlist "PLq_DVMr7CmlKfS0khbm98d1EimvfrLXKx" \
+uv run ytfetch playlist "PLuhl9TnQPDCnWIhy_KSbtFwXVQnNvgfSh" \
   --skip-comments \
   --out-dir data/playlist_overview
 ```
