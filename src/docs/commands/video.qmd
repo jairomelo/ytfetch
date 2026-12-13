@@ -50,7 +50,7 @@ Retrieval Plan (FULL mode):
   Reported comments across videos: 10,642,117
   Cap per video: unlimited
   Estimated comments to fetch: 10,642,117
-  Estimated quota units (comments): 122,386
+  Estimated quota units (comments): 122,386x`
 ```
 
 ### 2. Download all comments and replies as Parquet and JSONL
