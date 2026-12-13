@@ -1,0 +1,91 @@
+---
+title: "ytfetch playlist"
+subtitle: "Collect playlist metadata, batched video statistics, and bulk comments/replies"
+---
+
+## Synopsis
+
+```bash
+uv run ytfetch playlist <target> [options]
+```
+
+Traverses an entire YouTube playlist, caches playlist/channel/video metadata in SQLite, retrieves top-level comments and replies across every available video, and exports denormalized datasets plus `report.json` and `report.md`.
+
+Private or deleted videos in the playlist are recorded as `availability_status = "unavailable"`, and videos with disabled comments are recorded as `comments_status = "disabled"` without aborting the run.
+
+## Positional Arguments
+
+| Argument | Description |
+|---|---|
+| `target` | YouTube playlist URL (including watch URLs containing `&list=...`) or raw playlist ID (`PL...`, `UU...`, `OL...`). |
+
+## Optional Arguments
+
+| Option | Default | Description |
+|---|---|---|
+| `--sample` | `false` | Enable safe sample mode: pre-scan `commentCount` values across all playlist videos, budget a per-video cap inside `--quota-budget`, and fetch top comments in `order=relevance`. |
+| `--sample-max INT` | `500` | Target maximum comments per video when `--sample` is enabled. Automatically scaled down if needed to stay within `--quota-budget`. |
+| `--quota-budget INT` | `1500` *(when `--sample`)* | Quota unit budget used by the `--sample` planner. Ignored in full mode unless explicitly set for planning warnings. |
+| `--max-comments INT` | `None` *(unlimited)* | Explicit per-video comment cap override. In full mode (without `--sample`), fetches chronologically (`order=time`) and saves `nextPageToken` so later runs resume from where you stopped. |
+| `--dry-run` | `false` | Fetch or read cached metadata, print the retrieval plan and estimated quota units, and exit `0` without fetching comments or writing export files. |
+| `--skip-comments` | `false` | Fetch playlist, channel, and video metadata and write `report.json`/`report.md` without calling comment endpoints. |
+| `--formats FORMATS` | `parquet` | Comma-separated comment export formats: `parquet`, `csv`, `jsonl`. |
+| `--out-dir PATH` | `exports/playlist_<id>_<timestamp>/` | Directory where comment datasets and reports are written. |
+| `--db-path PATH` | `cache/youtube.db` | Path to the SQLite cache and checkpoint database. |
+| `--refresh` | `false` | Ignore metadata TTL (24h) and completed comment cache, forcing fresh API requests. |
+| `--cache-only` | `false` | Offline mode: make zero API calls and export strictly from SQLite. |
+| `--metadata-ttl-hours FLOAT` | `24.0` | Metadata cache lifetime in hours for playlist, channel, and video stats. |
+
+## Examples
+
+### 1. Preview comment counts and quota before fetching
+
+```bash
+uv run ytfetch playlist \
+  "https://www.youtube.com/playlist?list=PLq_DVMr7CmlKfS0khbm98d1EimvfrLXKx" \
+  --sample --dry-run
+```
+
+Example output:
+
+```text
+Retrieval Plan (SAMPLE mode):
+  Videos: 30 total | 30 to fetch | 0 skipped
+  Reported comments across videos: 758
+  Cap per video: 500
+  Estimated comments to fetch: 758
+  Estimated quota units (comments): 32 (budget: 1,500)
+```
+
+### 2. Fetch an exploratory PoC sample (1,000 comments/video)
+
+```bash
+uv run ytfetch playlist \
+  "https://www.youtube.com/playlist?list=PLq_DVMr7CmlKfS0khbm98d1EimvfrLXKx" \
+  --sample \
+  --sample-max 1000 \
+  --formats parquet,csv \
+  --out-dir data/poc_sample
+```
+
+### 3. Upgrade to full retrieval across the entire playlist
+
+```bash
+uv run ytfetch playlist \
+  "https://www.youtube.com/playlist?list=PLq_DVMr7CmlKfS0khbm98d1EimvfrLXKx" \
+  --formats parquet
+```
+
+Any video whose total comments were already exhausted during sampling (`comments_status = "completed"`) is skipped automatically. Any video marked `"sampled"` upgrades to full chronological (`order=time`) retrieval and deduplicates on `comment_id`.
+
+### 4. Generate a playlist metadata report only (no comments)
+
+```bash
+uv run ytfetch playlist "PLL_8Ttk9r6sVxqdURi-omxquerdeuhFLe" \
+  --skip-comments \
+  --out-dir data/playlist_overview
+```
+
+::: {.callout-note}
+YouTube Data API v3 (`playlists.list`) does not expose a native playlist view count. `report.json` and `report.md` record `playlist_view_count: null` and provide `computed_total_video_views` as the sum of views across all videos in the playlist.
+:::

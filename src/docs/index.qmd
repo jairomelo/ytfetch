@@ -1,0 +1,93 @@
+---
+title: "ytfetch — YouTube Data Fetch CLI"
+subtitle: "Channel-agnostic YouTube bulk comment collector, SQLite cache, and text-analysis exporter"
+---
+
+`ytfetch` is a Python CLI built on the YouTube Data API v3 for collecting large comment corpora (4,000–12,000+ comments per video, including replies) across playlists, channels, and individual videos. It is designed for repeatable text analysis, NLP, and embedding pipelines:
+
+- **SQLite cache & resumable checkpoints (`cache/youtube.db`)**: avoids duplicate YouTube API requests and resumes cleanly if YouTube's daily 10,000-unit quota is reached mid-run.
+- **Safe exploratory sampling (`--sample`)**: pre-scans video `commentCount` values for ~1–3 quota units, automatically budgets a safe per-video cap, and pulls high-signal comments (`order=relevance`) for PoC analysis before committing to full retrieval.
+- **Smart reply optimization**: fetches up to 5 replies inline per thread via `part="snippet,replies"` at zero extra quota cost, only paginating `comments.list` when `totalReplyCount` exceeds inline replies.
+- **Analysis-ready exports**: exports denormalized flat datasets in **Parquet**, **CSV**, and **JSONL**, alongside structured **JSON** (`report.json`) and **Markdown** (`report.md`) reports.
+
+## Installation & Setup
+
+### 1. Install dependencies with `uv`
+
+```bash
+uv sync
+```
+
+Verify the CLI entrypoint:
+
+```bash
+uv run ytfetch --help
+```
+
+### 2. Configure your YouTube Data API v3 key
+
+Create a `.env` file in the project root (gitignored) with your Google Cloud API key:
+
+```env
+YOUTUBE_API_KEY=your_api_key_here
+```
+
+## Recommended Workflow
+
+For any new playlist or channel, follow a three-stage workflow to protect your daily API quota:
+
+### Step 1 — Pre-scan & inspect the retrieval plan (`--dry-run`)
+
+Fetches only playlist and video metadata (~1–3 quota units for up to 50 videos) and prints total reported comments and estimated quota cost:
+
+```bash
+uv run ytfetch playlist "https://www.youtube.com/playlist?list=PL..." --sample --dry-run
+```
+
+### Step 2 — Collect a safe exploratory sample (`--sample`)
+
+Pulls top comments (`order=relevance`) capped per video within your quota budget so you can run exploratory text analysis or test embeddings:
+
+```bash
+uv run ytfetch playlist "https://www.youtube.com/playlist?list=PL..." \
+  --sample \
+  --sample-max 500 \
+  --formats parquet,csv
+```
+
+### Step 3 — Upgrade to full retrieval
+
+Once the PoC looks good, run without `--sample`. Videos already completed during sampling are skipped, and `'sampled'` videos automatically upgrade to full chronological (`order=time`) retrieval without duplicating comments:
+
+```bash
+uv run ytfetch playlist "https://www.youtube.com/playlist?list=PL..." \
+  --formats parquet
+```
+
+### Step 4 — Re-export offline in other formats (`export`)
+
+Generate CSV, JSONL, or Parquet files later from SQLite without making any YouTube API calls:
+
+```bash
+uv run ytfetch export playlist "https://www.youtube.com/playlist?list=PL..." \
+  --formats parquet,csv,jsonl \
+  --out-dir data/my_analysis
+```
+
+## Where Data Is Stored
+
+| Artifact | Default Location | Override Flag |
+|---|---|---|
+| SQLite cache & checkpoints | `cache/youtube.db` | `--db-path` |
+| Exported comments & reports | `exports/<target_type>_<id>_<UTC_timestamp>/` | `--out-dir` |
+
+Both `cache/` and `exports/` are gitignored by default.
+
+## Command Summary
+
+| Command | Purpose | Page |
+|---|---|---|
+| `ytfetch playlist <target>` | Collect playlist metadata, all video stats, and comments/replies | [playlist](commands/playlist.qmd) |
+| `ytfetch video <target>` | Collect a single video's metadata and comments/replies | [video](commands/video.qmd) |
+| `ytfetch channel <target>` | Collect channel metadata and optionally traverse its uploads playlist | [channel](commands/channel.qmd) |
+| `ytfetch export <type> <target>` | Export datasets and reports strictly offline from SQLite | [export](commands/export.qmd) |
