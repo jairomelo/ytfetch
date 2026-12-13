@@ -400,20 +400,20 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="preview-comment-counts-and-quota-before-fetching" class="level3">
 <h3 class="anchored" data-anchor-id="preview-comment-counts-and-quota-before-fetching">1. Preview comment counts and quota before fetching</h3>
 <div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run ytfetch playlist <span class="dt">\</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"https://www.youtube.com/playlist?list=PLq_DVMr7CmlKfS0khbm98d1EimvfrLXKx"</span> <span class="dt">\</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"https://www.youtube.com/playlist?list=PLuhl9TnQPDCnWIhy_KSbtFwXVQnNvgfSh"</span> <span class="dt">\</span></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--sample</span> <span class="at">--dry-run</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Example output:</p>
 <pre class="text"><code>Retrieval Plan (SAMPLE mode):
-  Videos: 30 total | 30 to fetch | 0 skipped
-  Reported comments across videos: 758
+  Videos: 4 total | 4 to fetch | 0 skipped
+  Reported comments across videos: 10,674,199
   Cap per video: 500
-  Estimated comments to fetch: 758
-  Estimated quota units (comments): 32 (budget: 1,500)</code></pre>
+  Estimated comments to fetch: 2,000
+  Estimated quota units (comments): 20 (budget: 1,500)</code></pre>
 </section>
 <section id="fetch-an-exploratory-poc-sample-1000-commentsvideo" class="level3">
 <h3 class="anchored" data-anchor-id="fetch-an-exploratory-poc-sample-1000-commentsvideo">2. Fetch an exploratory PoC sample (1,000 comments/video)</h3>
 <div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run ytfetch playlist <span class="dt">\</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"https://www.youtube.com/playlist?list=PLq_DVMr7CmlKfS0khbm98d1EimvfrLXKx"</span> <span class="dt">\</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"https://www.youtube.com/playlist?list=PLuhl9TnQPDCnWIhy_KSbtFwXVQnNvgfSh"</span> <span class="dt">\</span></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--sample</span> <span class="dt">\</span></span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--sample-max</span> 1000 <span class="dt">\</span></span>
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--formats</span> parquet,csv <span class="dt">\</span></span>
@@ -422,13 +422,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="upgrade-to-full-retrieval-across-the-entire-playlist" class="level3">
 <h3 class="anchored" data-anchor-id="upgrade-to-full-retrieval-across-the-entire-playlist">3. Upgrade to full retrieval across the entire playlist</h3>
 <div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run ytfetch playlist <span class="dt">\</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"https://www.youtube.com/playlist?list=PLq_DVMr7CmlKfS0khbm98d1EimvfrLXKx"</span> <span class="dt">\</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"https://www.youtube.com/playlist?list=PLuhl9TnQPDCnWIhy_KSbtFwXVQnNvgfSh"</span> <span class="dt">\</span></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--formats</span> parquet</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <p>Any video whose total comments were already exhausted during sampling (<code>comments_status = "completed"</code>) is skipped automatically. Any video marked <code>"sampled"</code> upgrades to full chronological (<code>order=time</code>) retrieval and deduplicates on <code>comment_id</code>.</p>
 </section>
 <section id="generate-a-playlist-metadata-report-only-no-comments" class="level3">
 <h3 class="anchored" data-anchor-id="generate-a-playlist-metadata-report-only-no-comments">4. Generate a playlist metadata report only (no comments)</h3>
-<div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run ytfetch playlist <span class="st">"PLq_DVMr7CmlKfS0khbm98d1EimvfrLXKx"</span> <span class="dt">\</span></span>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run ytfetch playlist <span class="st">"PLuhl9TnQPDCnWIhy_KSbtFwXVQnNvgfSh"</span> <span class="dt">\</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--skip-comments</span> <span class="dt">\</span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--out-dir</span> data/playlist_overview</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="callout callout-style-default callout-note callout-titled">

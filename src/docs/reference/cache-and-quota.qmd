@@ -1,0 +1,81 @@
+---
+title: "Cache, Quota & API Reference"
+subtitle: "How SQLite caching, safe sampling, quota checkpoints, and YouTube Data API v3 limits work"
+---
+
+## YouTube Data API v3 Quota Costs
+
+YouTube Data API v3 projects start with a default quota of **10,000 units per day** (resetting at midnight Pacific Time). `ytfetch` minimizes unit consumption on every endpoint:
+
+| Endpoint | Cost | Batch / Page Size | Optimization in `ytfetch` |
+|---|---:|---|---|
+| `channels.list` | 1 unit | Up to 50 channel IDs | Batched in chunks of 50; 24h SQLite TTL |
+| `playlists.list` | 1 unit | 1 playlist | 24h SQLite TTL |
+| `playlistItems.list` | 1 unit | 50 videos/page | Deduplicates video IDs; 24h SQLite TTL |
+| `videos.list` | 1 unit | Up to 50 video IDs | Batched in chunks of 50; provides exact `commentCount` before comment fetching |
+| `commentThreads.list` | 1 unit | 100 threads/page | Uses `part="snippet,replies"` to get up to 5 inline replies per thread at **0 extra quota** |
+| `comments.list` | 1 unit | 100 replies/page | Called **only** when `totalReplyCount > len(inline_replies)` |
+
+## Cache Freshness Policy
+
+All fetched data is stored in a WAL-mode SQLite database (`cache/youtube.db` by default).
+
+- **Metadata (`channels`, `playlists`, `videos`)**: Cached with a **24-hour TTL** (`--metadata-ttl-hours`). Metadata refreshes never overwrite a video's comment progress or `completed` status.
+- **Completed video comments (`comments_status = "completed"`)**: Treated as **permanent** so repeated exports or playlist re-runs spend 0 comment quota. Pass `--refresh` to force a fresh fetch.
+- **Offline mode (`--cache-only` or `ytfetch export`)**: Makes zero API calls and reads strictly from SQLite.
+
+## `--sample` vs `--max-comments`
+
+| Aspect | `--sample --sample-max N` | `--max-comments N` (without `--sample`) |
+|---|---|---|
+| **Mode & Sort Order** | `sample` mode, `order=relevance` (highest-signal comments first) | `full` mode, `order=time` (newest comments first) |
+| **Quota Auto-Scaling** | Active (`--quota-budget`, default `1500`); scales the per-video cap down automatically if needed | Disabled; applies exact cap `N` per video |
+| **Status When Capped** | `sampled` *(or `completed` if the API reached the end)* | `in_progress` with `nextPageToken` saved |
+| **Subsequent Full Run** | Automatically upgrades `sampled` videos by fetching full `order=time` history and deduplicating on `comment_id` | Resumes directly from `nextPageToken` without re-fetching earlier pages |
+
+## Video Comment State Machine
+
+Each row in the SQLite `videos` table tracks its retrieval lifecycle in `comments_status`:
+
+| Status | Meaning | Next Full Run Action | Next `--sample` Run Action |
+|---|---|---|---|
+| `pending` | Metadata fetched, no comments downloaded yet | Fetch full (`order=time`) | Fetch sample (`order=relevance`) |
+| `sampled` | Exploratory PoC cap reached in `--sample` mode | Upgrade to full (`order=time`), deduplicating by `comment_id` | Skip (cache hit) |
+| `in_progress` | Paused mid-pagination (`--max-comments` or interrupted run) | Resume from `comments_next_page_token` | Re-sample |
+| `quota_paused` | Hit YouTube `403 quotaExceeded` mid-thread pagination | Resume from `comments_next_page_token` | Re-sample |
+| `replies_in_progress` | All top-level threads fetched; resuming `comments.list` reply pagination | Skip `commentThreads.list`, resume pending threads only | Skip threads, finish replies |
+| `completed` | All available comments and replies retrieved | Skip (permanent cache unless `--refresh`) | Skip |
+| `disabled` | YouTube returned `403 commentsDisabled` | Skip | Skip |
+| `unavailable` | Video private, deleted, or missing from `videos.list` | Skip | Skip |
+
+## Checkpointing & Quota Exhaustion Recovery
+
+Every API page is written inside a single SQLite transaction alongside the updated `nextPageToken`. If YouTube returns `403 quotaExceeded` or `dailyLimitExceeded`:
+
+1. `ytfetch` preserves all already-downloaded pages and saves the exact `nextPageToken` (or reply thread token).
+2. Partial datasets (`comments.parquet`/`.csv`/`.jsonl`) and reports (`report.json`, `report.md`) are still exported with `status: "quota_paused"`.
+3. The CLI exits with status code **`1`**.
+4. After your daily quota resets, re-run the exact same command to resume where it stopped without duplicating comments or wasting quota.
+
+## CLI Exit Codes
+
+| Exit Code | Meaning |
+|---:|---|
+| `0` | Success (including `--dry-run` and offline `export`). |
+| `1` | Partial completion paused by YouTube API quota exhaustion (`quota_paused`); safe to re-run to resume. |
+| `2` | Usage error, invalid format, missing resource (`404`), or `--cache-only` cache miss. |
+
+## SQLite Tables (`cache/youtube.db`)
+
+- `channels` — Channel metadata, `slug` (`customUrl`), `uploads_playlist_id`, counts, raw JSON, `fetched_at`.
+- `playlists` — Playlist metadata, `item_count`, raw JSON, `fetched_at`.
+- `playlist_items` — Ordered `(playlist_id, video_id)` mapping with `position` and `added_at`.
+- `videos` — Video metadata, ISO-8601 duration & parsed `duration_seconds`, stats, `availability_status`, and comment checkpoint fields.
+- `comments` — Unified top-level comments and replies keyed by `comment_id`, with `thread_id`, `parent_id`, `is_reply`, `is_channel_owner`, `text_original`, `text_clean`, counts, and reply pagination checkpoints.
+- `capture_runs` — Audit log of each CLI run (`started_at`, `finished_at`, `mode`, `status`, `quota_units_estimated`, `videos_processed`, `comments_written`).
+
+## Known YouTube Data API v3 Limitations
+
+- **No playlist view count**: `playlists.list` does not return a playlist view count. `report.json` and `report.md` explicitly set `playlist_view_count: null` and compute `computed_total_video_views` from the sum of `viewCount` across playlist videos.
+- **No separate channel owner entity**: `channels.list` exposes `snippet.title` and `snippet.customUrl` (`@handle`) rather than a separate legal owner field.
+- **Comment count discrepancies**: YouTube's `statistics.commentCount` can slightly exceed the number of retrievable comments because deleted, spam-filtered, or held-for-review comments are counted in statistics but omitted by `commentThreads.list`.

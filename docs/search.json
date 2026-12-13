@@ -1,16 +1,429 @@
 [
   {
-    "objectID": "YouTube data fetch CLI.html",
-    "href": "YouTube data fetch CLI.html",
-    "title": "YouTube data fetch CLI",
+    "objectID": "reference/cache-and-quota.html",
+    "href": "reference/cache-and-quota.html",
+    "title": "Cache, Quota & API Reference",
     "section": "",
-    "text": "Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see https://quarto.org."
+    "text": "YouTube Data API v3 projects start with a default quota of 10,000 units per day (resetting at midnight Pacific Time). ytfetch minimizes unit consumption on every endpoint:\n\n\n\n\n\n\n\n\n\nEndpoint\nCost\nBatch / Page Size\nOptimization in ytfetch\n\n\n\n\nchannels.list\n1 unit\nUp to 50 channel IDs\nBatched in chunks of 50; 24h SQLite TTL\n\n\nplaylists.list\n1 unit\n1 playlist\n24h SQLite TTL\n\n\nplaylistItems.list\n1 unit\n50 videos/page\nDeduplicates video IDs; 24h SQLite TTL\n\n\nvideos.list\n1 unit\nUp to 50 video IDs\nBatched in chunks of 50; provides exact commentCount before comment fetching\n\n\ncommentThreads.list\n1 unit\n100 threads/page\nUses part=\"snippet,replies\" to get up to 5 inline replies per thread at 0 extra quota\n\n\ncomments.list\n1 unit\n100 replies/page\nCalled only when totalReplyCount &gt; len(inline_replies)",
+    "crumbs": [
+      "Overview",
+      "Reference",
+      "Cache, Quota & API Notes"
+    ]
   },
   {
-    "objectID": "YouTube data fetch CLI.html#quarto",
-    "href": "YouTube data fetch CLI.html#quarto",
-    "title": "YouTube data fetch CLI",
+    "objectID": "reference/cache-and-quota.html#youtube-data-api-v3-quota-costs",
+    "href": "reference/cache-and-quota.html#youtube-data-api-v3-quota-costs",
+    "title": "Cache, Quota & API Reference",
     "section": "",
-    "text": "Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see https://quarto.org."
+    "text": "YouTube Data API v3 projects start with a default quota of 10,000 units per day (resetting at midnight Pacific Time). ytfetch minimizes unit consumption on every endpoint:\n\n\n\n\n\n\n\n\n\nEndpoint\nCost\nBatch / Page Size\nOptimization in ytfetch\n\n\n\n\nchannels.list\n1 unit\nUp to 50 channel IDs\nBatched in chunks of 50; 24h SQLite TTL\n\n\nplaylists.list\n1 unit\n1 playlist\n24h SQLite TTL\n\n\nplaylistItems.list\n1 unit\n50 videos/page\nDeduplicates video IDs; 24h SQLite TTL\n\n\nvideos.list\n1 unit\nUp to 50 video IDs\nBatched in chunks of 50; provides exact commentCount before comment fetching\n\n\ncommentThreads.list\n1 unit\n100 threads/page\nUses part=\"snippet,replies\" to get up to 5 inline replies per thread at 0 extra quota\n\n\ncomments.list\n1 unit\n100 replies/page\nCalled only when totalReplyCount &gt; len(inline_replies)",
+    "crumbs": [
+      "Overview",
+      "Reference",
+      "Cache, Quota & API Notes"
+    ]
+  },
+  {
+    "objectID": "reference/cache-and-quota.html#cache-freshness-policy",
+    "href": "reference/cache-and-quota.html#cache-freshness-policy",
+    "title": "Cache, Quota & API Reference",
+    "section": "Cache Freshness Policy",
+    "text": "Cache Freshness Policy\nAll fetched data is stored in a WAL-mode SQLite database (cache/youtube.db by default).\n\nMetadata (channels, playlists, videos): Cached with a 24-hour TTL (--metadata-ttl-hours). Metadata refreshes never overwrite a video’s comment progress or completed status.\nCompleted video comments (comments_status = \"completed\"): Treated as permanent so repeated exports or playlist re-runs spend 0 comment quota. Pass --refresh to force a fresh fetch.\nOffline mode (--cache-only or ytfetch export): Makes zero API calls and reads strictly from SQLite.",
+    "crumbs": [
+      "Overview",
+      "Reference",
+      "Cache, Quota & API Notes"
+    ]
+  },
+  {
+    "objectID": "reference/cache-and-quota.html#sample-vs---max-comments",
+    "href": "reference/cache-and-quota.html#sample-vs---max-comments",
+    "title": "Cache, Quota & API Reference",
+    "section": "--sample vs --max-comments",
+    "text": "--sample vs --max-comments\n\n\n\n\n\n\n\n\nAspect\n--sample --sample-max N\n--max-comments N (without --sample)\n\n\n\n\nMode & Sort Order\nsample mode, order=relevance (highest-signal comments first)\nfull mode, order=time (newest comments first)\n\n\nQuota Auto-Scaling\nActive (--quota-budget, default 1500); scales the per-video cap down automatically if needed\nDisabled; applies exact cap N per video\n\n\nStatus When Capped\nsampled (or completed if the API reached the end)\nin_progress with nextPageToken saved\n\n\nSubsequent Full Run\nAutomatically upgrades sampled videos by fetching full order=time history and deduplicating on comment_id\nResumes directly from nextPageToken without re-fetching earlier pages",
+    "crumbs": [
+      "Overview",
+      "Reference",
+      "Cache, Quota & API Notes"
+    ]
+  },
+  {
+    "objectID": "reference/cache-and-quota.html#video-comment-state-machine",
+    "href": "reference/cache-and-quota.html#video-comment-state-machine",
+    "title": "Cache, Quota & API Reference",
+    "section": "Video Comment State Machine",
+    "text": "Video Comment State Machine\nEach row in the SQLite videos table tracks its retrieval lifecycle in comments_status:\n\n\n\n\n\n\n\n\n\nStatus\nMeaning\nNext Full Run Action\nNext --sample Run Action\n\n\n\n\npending\nMetadata fetched, no comments downloaded yet\nFetch full (order=time)\nFetch sample (order=relevance)\n\n\nsampled\nExploratory PoC cap reached in --sample mode\nUpgrade to full (order=time), deduplicating by comment_id\nSkip (cache hit)\n\n\nin_progress\nPaused mid-pagination (--max-comments or interrupted run)\nResume from comments_next_page_token\nRe-sample\n\n\nquota_paused\nHit YouTube 403 quotaExceeded mid-thread pagination\nResume from comments_next_page_token\nRe-sample\n\n\nreplies_in_progress\nAll top-level threads fetched; resuming comments.list reply pagination\nSkip commentThreads.list, resume pending threads only\nSkip threads, finish replies\n\n\ncompleted\nAll available comments and replies retrieved\nSkip (permanent cache unless --refresh)\nSkip\n\n\ndisabled\nYouTube returned 403 commentsDisabled\nSkip\nSkip\n\n\nunavailable\nVideo private, deleted, or missing from videos.list\nSkip\nSkip",
+    "crumbs": [
+      "Overview",
+      "Reference",
+      "Cache, Quota & API Notes"
+    ]
+  },
+  {
+    "objectID": "reference/cache-and-quota.html#checkpointing-quota-exhaustion-recovery",
+    "href": "reference/cache-and-quota.html#checkpointing-quota-exhaustion-recovery",
+    "title": "Cache, Quota & API Reference",
+    "section": "Checkpointing & Quota Exhaustion Recovery",
+    "text": "Checkpointing & Quota Exhaustion Recovery\nEvery API page is written inside a single SQLite transaction alongside the updated nextPageToken. If YouTube returns 403 quotaExceeded or dailyLimitExceeded:\n\nytfetch preserves all already-downloaded pages and saves the exact nextPageToken (or reply thread token).\nPartial datasets (comments.parquet/.csv/.jsonl) and reports (report.json, report.md) are still exported with status: \"quota_paused\".\nThe CLI exits with status code 1.\nAfter your daily quota resets, re-run the exact same command to resume where it stopped without duplicating comments or wasting quota.",
+    "crumbs": [
+      "Overview",
+      "Reference",
+      "Cache, Quota & API Notes"
+    ]
+  },
+  {
+    "objectID": "reference/cache-and-quota.html#cli-exit-codes",
+    "href": "reference/cache-and-quota.html#cli-exit-codes",
+    "title": "Cache, Quota & API Reference",
+    "section": "CLI Exit Codes",
+    "text": "CLI Exit Codes\n\n\n\n\n\n\n\nExit Code\nMeaning\n\n\n\n\n0\nSuccess (including --dry-run and offline export).\n\n\n1\nPartial completion paused by YouTube API quota exhaustion (quota_paused); safe to re-run to resume.\n\n\n2\nUsage error, invalid format, missing resource (404), or --cache-only cache miss.",
+    "crumbs": [
+      "Overview",
+      "Reference",
+      "Cache, Quota & API Notes"
+    ]
+  },
+  {
+    "objectID": "reference/cache-and-quota.html#sqlite-tables-cacheyoutube.db",
+    "href": "reference/cache-and-quota.html#sqlite-tables-cacheyoutube.db",
+    "title": "Cache, Quota & API Reference",
+    "section": "SQLite Tables (cache/youtube.db)",
+    "text": "SQLite Tables (cache/youtube.db)\n\nchannels — Channel metadata, slug (customUrl), uploads_playlist_id, counts, raw JSON, fetched_at.\nplaylists — Playlist metadata, item_count, raw JSON, fetched_at.\nplaylist_items — Ordered (playlist_id, video_id) mapping with position and added_at.\nvideos — Video metadata, ISO-8601 duration & parsed duration_seconds, stats, availability_status, and comment checkpoint fields.\ncomments — Unified top-level comments and replies keyed by comment_id, with thread_id, parent_id, is_reply, is_channel_owner, text_original, text_clean, counts, and reply pagination checkpoints.\ncapture_runs — Audit log of each CLI run (started_at, finished_at, mode, status, quota_units_estimated, videos_processed, comments_written).",
+    "crumbs": [
+      "Overview",
+      "Reference",
+      "Cache, Quota & API Notes"
+    ]
+  },
+  {
+    "objectID": "reference/cache-and-quota.html#known-youtube-data-api-v3-limitations",
+    "href": "reference/cache-and-quota.html#known-youtube-data-api-v3-limitations",
+    "title": "Cache, Quota & API Reference",
+    "section": "Known YouTube Data API v3 Limitations",
+    "text": "Known YouTube Data API v3 Limitations\n\nNo playlist view count: playlists.list does not return a playlist view count. report.json and report.md explicitly set playlist_view_count: null and compute computed_total_video_views from the sum of viewCount across playlist videos.\nNo separate channel owner entity: channels.list exposes snippet.title and snippet.customUrl (@handle) rather than a separate legal owner field.\nComment count discrepancies: YouTube’s statistics.commentCount can slightly exceed the number of retrievable comments because deleted, spam-filtered, or held-for-review comments are counted in statistics but omitted by commentThreads.list.",
+    "crumbs": [
+      "Overview",
+      "Reference",
+      "Cache, Quota & API Notes"
+    ]
+  },
+  {
+    "objectID": "commands/channel.html",
+    "href": "commands/channel.html",
+    "title": "ytfetch channel",
+    "section": "",
+    "text": "uv run ytfetch channel &lt;target&gt; [options]\nRetrieves channel profile details (title, customUrl slug, subscriber count, video count, channel views, description, and uploads playlist ID), caches them in SQLite, and generates report.json and report.md.\nBy default, ytfetch channel fetches channel metadata only (and summarizes any videos for that channel already cached in SQLite). Pass --include-uploads to traverse the channel’s entire uploads playlist and collect video stats and comments.",
+    "crumbs": [
+      "Overview",
+      "Commands",
+      "channel"
+    ]
+  },
+  {
+    "objectID": "commands/channel.html#synopsis",
+    "href": "commands/channel.html#synopsis",
+    "title": "ytfetch channel",
+    "section": "",
+    "text": "uv run ytfetch channel &lt;target&gt; [options]\nRetrieves channel profile details (title, customUrl slug, subscriber count, video count, channel views, description, and uploads playlist ID), caches them in SQLite, and generates report.json and report.md.\nBy default, ytfetch channel fetches channel metadata only (and summarizes any videos for that channel already cached in SQLite). Pass --include-uploads to traverse the channel’s entire uploads playlist and collect video stats and comments.",
+    "crumbs": [
+      "Overview",
+      "Commands",
+      "channel"
+    ]
+  },
+  {
+    "objectID": "commands/channel.html#positional-arguments",
+    "href": "commands/channel.html#positional-arguments",
+    "title": "ytfetch channel",
+    "section": "Positional Arguments",
+    "text": "Positional Arguments\n\n\n\n\n\n\n\nArgument\nDescription\n\n\n\n\ntarget\nChannel URL (https://www.youtube.com/@handle, https://www.youtube.com/channel/UC...), bare @handle, or raw channel ID (UC...).",
+    "crumbs": [
+      "Overview",
+      "Commands",
+      "channel"
+    ]
+  },
+  {
+    "objectID": "commands/channel.html#optional-arguments",
+    "href": "commands/channel.html#optional-arguments",
+    "title": "ytfetch channel",
+    "section": "Optional Arguments",
+    "text": "Optional Arguments\n\n\n\n\n\n\n\n\nOption\nDefault\nDescription\n\n\n\n\n--include-uploads\nfalse\nTraverse the channel’s uploads playlist (contentDetails.relatedPlaylists.uploads) and run the video metadata + comment collection pipeline across all uploaded videos.\n\n\n--sample\nfalse\n(Used with --include-uploads) Pre-scan uploaded videos and retrieve a budget-bounded order=relevance sample per video.\n\n\n--sample-max INT\n500\nTarget maximum comments per video in --sample mode.\n\n\n--quota-budget INT\n1500 (when --sample)\nQuota unit budget used to auto-scale per-video caps across the uploads playlist.\n\n\n--max-comments INT\nNone (unlimited)\nExplicit comment cap per uploaded video.\n\n\n--dry-run\nfalse\nPrint the retrieval/quota plan without fetching comments. Combine with --include-uploads to estimate the cost of collecting an entire channel.\n\n\n--skip-comments\nfalse\nCollect metadata and generate reports without fetching comments.\n\n\n--formats FORMATS\nparquet\nComma-separated export formats: parquet, csv, jsonl.\n\n\n--out-dir PATH\nexports/channel_&lt;id&gt;_&lt;timestamp&gt;/\nCustom output directory (uses playlist_&lt;uploads_id&gt;_&lt;timestamp&gt;/ when --include-uploads is set).\n\n\n--db-path PATH\ncache/youtube.db\nSQLite cache database path.\n\n\n--refresh\nfalse\nForce re-fetching channel metadata (and uploads/comments when --include-uploads is set).\n\n\n--cache-only\nfalse\nExport strictly from SQLite with zero API calls.\n\n\n--metadata-ttl-hours FLOAT\n24.0\nMetadata cache TTL in hours.",
+    "crumbs": [
+      "Overview",
+      "Commands",
+      "channel"
+    ]
+  },
+  {
+    "objectID": "commands/channel.html#examples",
+    "href": "commands/channel.html#examples",
+    "title": "ytfetch channel",
+    "section": "Examples",
+    "text": "Examples\n\n1. Fetch channel profile and generate a channel report\nuv run ytfetch channel \"@jawed\"\n\n\n2. Estimate quota before sampling an entire channel’s uploads\nuv run ytfetch channel \"https://www.youtube.com/@jawed\" \\\n  --include-uploads \\\n  --sample \\\n  --sample-max 200 \\\n  --quota-budget 1000 \\\n  --dry-run\n\n\n3. Sample comments across a channel’s uploads playlist\nuv run ytfetch channel \"@jawed\" \\\n  --include-uploads \\\n  --sample \\\n  --sample-max 200 \\\n  --quota-budget 1000 \\\n  --formats parquet\n\n\n4. Fetch channel metadata by raw channel ID\nuv run ytfetch channel \"UC4QobU6STFB0P71PMvOGN5A\" --out-dir data/channel_report\n\n\n\n\n\n\nNote\n\n\n\nYouTube Data API v3 channels.list exposes snippet.title and snippet.customUrl (the @handle slug), not a separate legal owner field. Both name and slug are included in report.json and report.md.",
+    "crumbs": [
+      "Overview",
+      "Commands",
+      "channel"
+    ]
+  },
+  {
+    "objectID": "commands/export.html",
+    "href": "commands/export.html",
+    "title": "ytfetch export",
+    "section": "",
+    "text": "uv run ytfetch export &lt;target_type&gt; &lt;target&gt; [options]\nShortcut for offline (--cache-only) exporting. Queries the local SQLite database (cache/youtube.db) without contacting the YouTube API and writes fresh comment datasets (parquet, csv, jsonl) plus report.json and report.md.\nUseful when you want a different file format later, want to export into a project-specific data/ folder, or need to regenerate reports without spending API quota.",
+    "crumbs": [
+      "Overview",
+      "Commands",
+      "export"
+    ]
+  },
+  {
+    "objectID": "commands/export.html#synopsis",
+    "href": "commands/export.html#synopsis",
+    "title": "ytfetch export",
+    "section": "",
+    "text": "uv run ytfetch export &lt;target_type&gt; &lt;target&gt; [options]\nShortcut for offline (--cache-only) exporting. Queries the local SQLite database (cache/youtube.db) without contacting the YouTube API and writes fresh comment datasets (parquet, csv, jsonl) plus report.json and report.md.\nUseful when you want a different file format later, want to export into a project-specific data/ folder, or need to regenerate reports without spending API quota.",
+    "crumbs": [
+      "Overview",
+      "Commands",
+      "export"
+    ]
+  },
+  {
+    "objectID": "commands/export.html#positional-arguments",
+    "href": "commands/export.html#positional-arguments",
+    "title": "ytfetch export",
+    "section": "Positional Arguments",
+    "text": "Positional Arguments\n\n\n\nArgument\nAllowed Values / Description\n\n\n\n\ntarget_type\nOne of playlist, video, or channel.\n\n\ntarget\nMatching URL, @handle, or ID already cached in SQLite.",
+    "crumbs": [
+      "Overview",
+      "Commands",
+      "export"
+    ]
+  },
+  {
+    "objectID": "commands/export.html#optional-arguments",
+    "href": "commands/export.html#optional-arguments",
+    "title": "ytfetch export",
+    "section": "Optional Arguments",
+    "text": "Optional Arguments\n\n\n\n\n\n\n\n\nOption\nDefault\nDescription\n\n\n\n\n--formats FORMATS\nparquet\nComma-separated export formats: parquet, csv, jsonl.\n\n\n--out-dir PATH\nexports/&lt;target_type&gt;_&lt;id&gt;_&lt;timestamp&gt;/\nDestination directory for exported files.\n\n\n--db-path PATH\ncache/youtube.db\nPath to the SQLite cache database.",
+    "crumbs": [
+      "Overview",
+      "Commands",
+      "export"
+    ]
+  },
+  {
+    "objectID": "commands/export.html#examples",
+    "href": "commands/export.html#examples",
+    "title": "ytfetch export",
+    "section": "Examples",
+    "text": "Examples\n\n1. Export a cached playlist to Parquet, CSV, and JSONL\nuv run ytfetch export playlist \\\n  \"https://youtube.com/playlist?list=PLuhl9TnQPDCnWIhy_KSbtFwXVQnNvgfSh\" \\\n  --formats parquet,csv,jsonl \\\n  --out-dir data/playlist_export\n\n\n2. Export a single video’s comments as JSONL for an embedding pipeline\nuv run ytfetch export video \"jNQXAC9IVRw\" --formats jsonl --out-dir data/video_jsonl\n\n\n3. Export all cached comments belonging to a channel\nuv run ytfetch export channel \"@jawed\" --formats parquet --out-dir data/ted_channel",
+    "crumbs": [
+      "Overview",
+      "Commands",
+      "export"
+    ]
+  },
+  {
+    "objectID": "commands/export.html#comment-dataset-schema-text-analysis-embeddings",
+    "href": "commands/export.html#comment-dataset-schema-text-analysis-embeddings",
+    "title": "ytfetch export",
+    "section": "Comment Dataset Schema (Text Analysis & Embeddings)",
+    "text": "Comment Dataset Schema (Text Analysis & Embeddings)\nEvery exported format (comments.parquet, comments.csv, comments.jsonl) uses the exact same denormalized flat schema with one row per comment or reply, ordered by playlist position (when exporting a playlist), thread, top-level-before-reply, and publication timestamp:\n\n\n\n\n\n\n\n\nColumn\nArrow / Logical Type\nDescription\n\n\n\n\ncomment_id\nstring\nUnique YouTube comment ID (primary key).\n\n\nthread_id\nstring\nTop-level comment ID grouping a comment and all of its replies.\n\n\nparent_id\nstring (nullable)\nnull for top-level comments; parent comment_id for replies.\n\n\nis_reply\nbool\nfalse for top-level comments, true for replies.\n\n\ncomment_type\nstring\n\"comment\" or \"reply\".\n\n\nvideo_id\nstring\nYouTube video ID.\n\n\nvideo_title\nstring\nVideo title (denormalized for easy filtering/grouping).\n\n\nvideo_published_at\nstring\nVideo publication timestamp (ISO-8601 UTC).\n\n\nplaylist_id\nstring (nullable)\nPlaylist ID when exported via playlist; null for direct video/channel exports.\n\n\nchannel_id\nstring\nVideo owner’s YouTube channel ID.\n\n\nchannel_title\nstring\nVideo owner’s channel name.\n\n\nauthor_display_name\nstring\nComment author’s display name or @handle.\n\n\nauthor_channel_id\nstring (nullable)\nComment author’s channel ID.\n\n\nauthor_channel_url\nstring (nullable)\nComment author’s channel URL.\n\n\nis_channel_owner\nbool\ntrue when author_channel_id == channel_id.\n\n\ntext_original\nstring\nRaw unmodified comment text from YouTube (textOriginal).\n\n\ntext_clean\nstring\nLightly normalized text (HTML unescaped, normalized newlines/whitespace; preserves casing, emojis, and punctuation for embeddings).\n\n\nchar_count\nint64\nCharacter length of text_clean.\n\n\nword_count\nint64\nWhitespace-delimited word count of text_clean.\n\n\nlike_count\nint64\nLike count at capture time.\n\n\nreply_count\nint64\ntotalReplyCount for top-level comments; 0 for replies.\n\n\npublished_at\nstring\nComment publication datetime (ISO-8601 UTC).\n\n\nupdated_at\nstring\nComment last-edited datetime (ISO-8601 UTC).\n\n\ncaptured_at\nstring\nUTC timestamp when ytfetch captured this row.\n\n\n\n\nLoading Parquet in Python\nimport pyarrow.parquet as pq\n\ntable = pq.read_table(\"data/playlist_export/comments.parquet\")\nrows = table.to_pylist()\n\n# Or convert to pandas / polars if installed:\n# df = table.to_pandas()",
+    "crumbs": [
+      "Overview",
+      "Commands",
+      "export"
+    ]
+  },
+  {
+    "objectID": "commands/export.html#generated-reports-report.json-report.md",
+    "href": "commands/export.html#generated-reports-report.json-report.md",
+    "title": "ytfetch export",
+    "section": "Generated Reports (report.json & report.md)",
+    "text": "Generated Reports (report.json & report.md)\nEvery export directory includes both machine-readable (report.json) and human-readable (report.md) reports containing:\n\nRun metadata: captured_at, target_type, target_id, mode, status, quota_units_used, api_calls, cache_hits, and the retrieval_plan.\nChannel summary: name, slug (customUrl), channel_id, url, video_count, subscriber_count, view_count, description, published_at.\nPlaylist summary (for playlists): name, playlist_id, url, declared_video_count, fetched_video_count, playlist_view_count (null with API note), computed_total_video_views, computed_total_reported_comments, and fetched top-level/reply totals.\nPer-video table: video_id, url, title, description, duration_iso, duration_seconds, published_at, view_count, like_count, reported_comment_count, fetched_top_level_comments, fetched_replies, fetched_total_comments, availability_status, comments_status, and any error_message.",
+    "crumbs": [
+      "Overview",
+      "Commands",
+      "export"
+    ]
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "ytfetch — YouTube Data Fetch CLI",
+    "section": "",
+    "text": "ytfetch is a Python CLI built on the YouTube Data API v3 for collecting large comment corpora (4,000–12,000+ comments per video, including replies) across playlists, channels, and individual videos. It is designed for repeatable text analysis, NLP, and embedding pipelines:",
+    "crumbs": [
+      "Overview",
+      "Overview & Quick Start"
+    ]
+  },
+  {
+    "objectID": "index.html#installation-setup",
+    "href": "index.html#installation-setup",
+    "title": "ytfetch — YouTube Data Fetch CLI",
+    "section": "Installation & Setup",
+    "text": "Installation & Setup\n\n1. Install dependencies with uv\nuv sync\nVerify the CLI entrypoint:\nuv run ytfetch --help\n\n\n2. Configure your YouTube Data API v3 key\nCreate a .env file in the project root (gitignored) with your Google Cloud API key:\nYOUTUBE_API_KEY=your_api_key_here",
+    "crumbs": [
+      "Overview",
+      "Overview & Quick Start"
+    ]
+  },
+  {
+    "objectID": "index.html#recommended-workflow",
+    "href": "index.html#recommended-workflow",
+    "title": "ytfetch — YouTube Data Fetch CLI",
+    "section": "Recommended Workflow",
+    "text": "Recommended Workflow\nFor any new playlist or channel, follow a three-stage workflow to protect your daily API quota:\n\nStep 1 — Pre-scan & inspect the retrieval plan (--dry-run)\nFetches only playlist and video metadata (~1–3 quota units for up to 50 videos) and prints total reported comments and estimated quota cost:\nuv run ytfetch playlist \"https://www.youtube.com/playlist?list=PL...\" --sample --dry-run\n\n\nStep 2 — Collect a safe exploratory sample (--sample)\nPulls top comments (order=relevance) capped per video within your quota budget so you can run exploratory text analysis or test embeddings:\nuv run ytfetch playlist \"https://www.youtube.com/playlist?list=PL...\" \\\n  --sample \\\n  --sample-max 500 \\\n  --formats parquet,csv\n\n\nStep 3 — Upgrade to full retrieval\nOnce the PoC looks good, run without --sample. Videos already completed during sampling are skipped, and 'sampled' videos automatically upgrade to full chronological (order=time) retrieval without duplicating comments:\nuv run ytfetch playlist \"https://www.youtube.com/playlist?list=PL...\" \\\n  --formats parquet\n\n\nStep 4 — Re-export offline in other formats (export)\nGenerate CSV, JSONL, or Parquet files later from SQLite without making any YouTube API calls:\nuv run ytfetch export playlist \"https://www.youtube.com/playlist?list=PL...\" \\\n  --formats parquet,csv,jsonl \\\n  --out-dir data/my_analysis",
+    "crumbs": [
+      "Overview",
+      "Overview & Quick Start"
+    ]
+  },
+  {
+    "objectID": "index.html#where-data-is-stored",
+    "href": "index.html#where-data-is-stored",
+    "title": "ytfetch — YouTube Data Fetch CLI",
+    "section": "Where Data Is Stored",
+    "text": "Where Data Is Stored\n\n\n\n\n\n\n\n\nArtifact\nDefault Location\nOverride Flag\n\n\n\n\nSQLite cache & checkpoints\ncache/youtube.db\n--db-path\n\n\nExported comments & reports\nexports/&lt;target_type&gt;_&lt;id&gt;_&lt;UTC_timestamp&gt;/\n--out-dir\n\n\n\nBoth cache/ and exports/ are gitignored by default.",
+    "crumbs": [
+      "Overview",
+      "Overview & Quick Start"
+    ]
+  },
+  {
+    "objectID": "index.html#command-summary",
+    "href": "index.html#command-summary",
+    "title": "ytfetch — YouTube Data Fetch CLI",
+    "section": "Command Summary",
+    "text": "Command Summary\n\n\n\nCommand\nPurpose\nPage\n\n\n\n\nytfetch playlist &lt;target&gt;\nCollect playlist metadata, all video stats, and comments/replies\nplaylist\n\n\nytfetch video &lt;target&gt;\nCollect a single video’s metadata and comments/replies\nvideo\n\n\nytfetch channel &lt;target&gt;\nCollect channel metadata and optionally traverse its uploads playlist\nchannel\n\n\nytfetch export &lt;type&gt; &lt;target&gt;\nExport datasets and reports strictly offline from SQLite\nexport",
+    "crumbs": [
+      "Overview",
+      "Overview & Quick Start"
+    ]
+  },
+  {
+    "objectID": "commands/playlist.html",
+    "href": "commands/playlist.html",
+    "title": "ytfetch playlist",
+    "section": "",
+    "text": "uv run ytfetch playlist &lt;target&gt; [options]\nTraverses an entire YouTube playlist, caches playlist/channel/video metadata in SQLite, retrieves top-level comments and replies across every available video, and exports denormalized datasets plus report.json and report.md.\nPrivate or deleted videos in the playlist are recorded as availability_status = \"unavailable\", and videos with disabled comments are recorded as comments_status = \"disabled\" without aborting the run.",
+    "crumbs": [
+      "Overview",
+      "Commands",
+      "playlist"
+    ]
+  },
+  {
+    "objectID": "commands/playlist.html#synopsis",
+    "href": "commands/playlist.html#synopsis",
+    "title": "ytfetch playlist",
+    "section": "",
+    "text": "uv run ytfetch playlist &lt;target&gt; [options]\nTraverses an entire YouTube playlist, caches playlist/channel/video metadata in SQLite, retrieves top-level comments and replies across every available video, and exports denormalized datasets plus report.json and report.md.\nPrivate or deleted videos in the playlist are recorded as availability_status = \"unavailable\", and videos with disabled comments are recorded as comments_status = \"disabled\" without aborting the run.",
+    "crumbs": [
+      "Overview",
+      "Commands",
+      "playlist"
+    ]
+  },
+  {
+    "objectID": "commands/playlist.html#positional-arguments",
+    "href": "commands/playlist.html#positional-arguments",
+    "title": "ytfetch playlist",
+    "section": "Positional Arguments",
+    "text": "Positional Arguments\n\n\n\n\n\n\n\nArgument\nDescription\n\n\n\n\ntarget\nYouTube playlist URL (including watch URLs containing &list=...) or raw playlist ID (PL..., UU..., OL...).",
+    "crumbs": [
+      "Overview",
+      "Commands",
+      "playlist"
+    ]
+  },
+  {
+    "objectID": "commands/playlist.html#optional-arguments",
+    "href": "commands/playlist.html#optional-arguments",
+    "title": "ytfetch playlist",
+    "section": "Optional Arguments",
+    "text": "Optional Arguments\n\n\n\n\n\n\n\n\nOption\nDefault\nDescription\n\n\n\n\n--sample\nfalse\nEnable safe sample mode: pre-scan commentCount values across all playlist videos, budget a per-video cap inside --quota-budget, and fetch top comments in order=relevance.\n\n\n--sample-max INT\n500\nTarget maximum comments per video when --sample is enabled. Automatically scaled down if needed to stay within --quota-budget.\n\n\n--quota-budget INT\n1500 (when --sample)\nQuota unit budget used by the --sample planner. Ignored in full mode unless explicitly set for planning warnings.\n\n\n--max-comments INT\nNone (unlimited)\nExplicit per-video comment cap override. In full mode (without --sample), fetches chronologically (order=time) and saves nextPageToken so later runs resume from where you stopped.\n\n\n--dry-run\nfalse\nFetch or read cached metadata, print the retrieval plan and estimated quota units, and exit 0 without fetching comments or writing export files.\n\n\n--skip-comments\nfalse\nFetch playlist, channel, and video metadata and write report.json/report.md without calling comment endpoints.\n\n\n--formats FORMATS\nparquet\nComma-separated comment export formats: parquet, csv, jsonl.\n\n\n--out-dir PATH\nexports/playlist_&lt;id&gt;_&lt;timestamp&gt;/\nDirectory where comment datasets and reports are written.\n\n\n--db-path PATH\ncache/youtube.db\nPath to the SQLite cache and checkpoint database.\n\n\n--refresh\nfalse\nIgnore metadata TTL (24h) and completed comment cache, forcing fresh API requests.\n\n\n--cache-only\nfalse\nOffline mode: make zero API calls and export strictly from SQLite.\n\n\n--metadata-ttl-hours FLOAT\n24.0\nMetadata cache lifetime in hours for playlist, channel, and video stats.",
+    "crumbs": [
+      "Overview",
+      "Commands",
+      "playlist"
+    ]
+  },
+  {
+    "objectID": "commands/playlist.html#examples",
+    "href": "commands/playlist.html#examples",
+    "title": "ytfetch playlist",
+    "section": "Examples",
+    "text": "Examples\n\n1. Preview comment counts and quota before fetching\nuv run ytfetch playlist \\\n  \"https://www.youtube.com/playlist?list=PLuhl9TnQPDCnWIhy_KSbtFwXVQnNvgfSh\" \\\n  --sample --dry-run\nExample output:\nRetrieval Plan (SAMPLE mode):\n  Videos: 4 total | 4 to fetch | 0 skipped\n  Reported comments across videos: 10,674,199\n  Cap per video: 500\n  Estimated comments to fetch: 2,000\n  Estimated quota units (comments): 20 (budget: 1,500)\n\n\n2. Fetch an exploratory PoC sample (1,000 comments/video)\nuv run ytfetch playlist \\\n  \"https://www.youtube.com/playlist?list=PLuhl9TnQPDCnWIhy_KSbtFwXVQnNvgfSh\" \\\n  --sample \\\n  --sample-max 1000 \\\n  --formats parquet,csv \\\n  --out-dir data/poc_sample\n\n\n3. Upgrade to full retrieval across the entire playlist\nuv run ytfetch playlist \\\n  \"https://www.youtube.com/playlist?list=PLuhl9TnQPDCnWIhy_KSbtFwXVQnNvgfSh\" \\\n  --formats parquet\nAny video whose total comments were already exhausted during sampling (comments_status = \"completed\") is skipped automatically. Any video marked \"sampled\" upgrades to full chronological (order=time) retrieval and deduplicates on comment_id.\n\n\n4. Generate a playlist metadata report only (no comments)\nuv run ytfetch playlist \"PLuhl9TnQPDCnWIhy_KSbtFwXVQnNvgfSh\" \\\n  --skip-comments \\\n  --out-dir data/playlist_overview\n\n\n\n\n\n\nNote\n\n\n\nYouTube Data API v3 (playlists.list) does not expose a native playlist view count. report.json and report.md record playlist_view_count: null and provide computed_total_video_views as the sum of views across all videos in the playlist.",
+    "crumbs": [
+      "Overview",
+      "Commands",
+      "playlist"
+    ]
+  },
+  {
+    "objectID": "commands/video.html",
+    "href": "commands/video.html",
+    "title": "ytfetch video",
+    "section": "",
+    "text": "uv run ytfetch video &lt;target&gt; [options]\nFetches metadata for one YouTube video and its parent channel, paginates through its comment threads and replies, stores everything in SQLite, and exports comment datasets plus report.json and report.md.",
+    "crumbs": [
+      "Overview",
+      "Commands",
+      "video"
+    ]
+  },
+  {
+    "objectID": "commands/video.html#synopsis",
+    "href": "commands/video.html#synopsis",
+    "title": "ytfetch video",
+    "section": "",
+    "text": "uv run ytfetch video &lt;target&gt; [options]\nFetches metadata for one YouTube video and its parent channel, paginates through its comment threads and replies, stores everything in SQLite, and exports comment datasets plus report.json and report.md.",
+    "crumbs": [
+      "Overview",
+      "Commands",
+      "video"
+    ]
+  },
+  {
+    "objectID": "commands/video.html#positional-arguments",
+    "href": "commands/video.html#positional-arguments",
+    "title": "ytfetch video",
+    "section": "Positional Arguments",
+    "text": "Positional Arguments\n\n\n\n\n\n\n\nArgument\nDescription\n\n\n\n\ntarget\nYouTube video URL (watch?v=..., youtu.be/..., /shorts/..., /live/..., /embed/...) or raw 11-character video ID.",
+    "crumbs": [
+      "Overview",
+      "Commands",
+      "video"
+    ]
+  },
+  {
+    "objectID": "commands/video.html#optional-arguments",
+    "href": "commands/video.html#optional-arguments",
+    "title": "ytfetch video",
+    "section": "Optional Arguments",
+    "text": "Optional Arguments\n\n\n\n\n\n\n\n\nOption\nDefault\nDescription\n\n\n\n\n--sample\nfalse\nFetch a top-relevance (order=relevance) sample capped by --sample-max (or --max-comments).\n\n\n--sample-max INT\n500\nMaximum comments to retrieve in --sample mode.\n\n\n--quota-budget INT\n1500 (when --sample)\nQuota unit budget for --sample mode.\n\n\n--max-comments INT\nNone (unlimited)\nExplicit comment cap for the video. Without --sample, fetches in order=time and checkpoints nextPageToken so you can resume later.\n\n\n--dry-run\nfalse\nFetch video metadata, print reported comment count and estimated quota units, and exit without fetching comments.\n\n\n--skip-comments\nfalse\nFetch metadata and emit report.json/report.md only.\n\n\n--formats FORMATS\nparquet\nComma-separated export formats: parquet, csv, jsonl.\n\n\n--out-dir PATH\nexports/video_&lt;id&gt;_&lt;timestamp&gt;/\nCustom output directory.\n\n\n--db-path PATH\ncache/youtube.db\nSQLite cache database path.\n\n\n--refresh\nfalse\nRe-fetch metadata and full comments even if the video is already marked completed in SQLite.\n\n\n--cache-only\nfalse\nExport strictly from SQLite without calling the YouTube API.\n\n\n--metadata-ttl-hours FLOAT\n24.0\nMetadata cache TTL in hours.",
+    "crumbs": [
+      "Overview",
+      "Commands",
+      "video"
+    ]
+  },
+  {
+    "objectID": "commands/video.html#examples",
+    "href": "commands/video.html#examples",
+    "title": "ytfetch video",
+    "section": "Examples",
+    "text": "Examples\n\n1. Check a video’s comment volume before downloading\nuv run ytfetch video \"https://www.youtube.com/watch?v=jNQXAC9IVRw\" --dry-run\nExample output:\nRetrieval Plan (FULL mode):\n  Videos: 1 total | 1 to fetch | 0 skipped\n  Reported comments across videos: 10,642,117\n  Cap per video: unlimited\n  Estimated comments to fetch: 10,642,117\n  Estimated quota units (comments): 122,386x`\n\n\n2. Download all comments and replies as Parquet and JSONL\nuv run ytfetch video \"https://www.youtube.com/watch?v=jNQXAC9IVRw\" \\\n  --formats parquet,jsonl\n\n\n3. Pull a quick top-500 relevance sample for exploratory NLP\nuv run ytfetch video \"jNQXAC9IVRw\" \\\n  --sample \\\n  --sample-max 500 \\\n  --formats csv\n\n\n4. Pull chronological batches incrementally (order=time)\n# First pass: fetch newest ~1,000 comments and checkpoint nextPageToken\nuv run ytfetch video \"jNQXAC9IVRw\" --max-comments 1000\n\n# Later pass: resume from checkpoint until all comments are retrieved\nuv run ytfetch video \"jNQXAC9IVRw\"\n\n\n5. Force a complete refresh on a previously completed video\nuv run ytfetch video \"jNQXAC9IVRw\" --refresh --formats parquet",
+    "crumbs": [
+      "Overview",
+      "Commands",
+      "video"
+    ]
   }
 ]

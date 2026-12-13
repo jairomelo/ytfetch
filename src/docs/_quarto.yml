@@ -1,7 +1,55 @@
 project:
-  title: "YouTube data fetch CLI"
   type: website
   output-dir: ../../docs
+  resources:
+    - .nojekyll
 
+website:
+  title: "ytfetch — YouTube Data Fetch CLI"
+  description: "Channel-agnostic YouTube bulk comment collector, SQLite cache, and text-analysis exporter."
+  search: true
+  page-navigation: true
+  navbar:
+    left:
+      - text: "Overview"
+        href: index.qmd
+      - text: "Commands"
+        menu:
+          - text: "playlist"
+            href: commands/playlist.qmd
+          - text: "video"
+            href: commands/video.qmd
+          - text: "channel"
+            href: commands/channel.qmd
+          - text: "export"
+            href: commands/export.qmd
+      - text: "Cache & Quota"
+        href: reference/cache-and-quota.qmd
+  sidebar:
+    style: "docked"
+    search: true
+    contents:
+      - text: "Overview & Quick Start"
+        href: index.qmd
+      - section: "Commands"
+        contents:
+          - text: "playlist"
+            href: commands/playlist.qmd
+          - text: "video"
+            href: commands/video.qmd
+          - text: "channel"
+            href: commands/channel.qmd
+          - text: "export"
+            href: commands/export.qmd
+      - section: "Reference"
+        contents:
+          - text: "Cache, Quota & API Notes"
+            href: reference/cache-and-quota.qmd
 
-
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    code-copy: true
+    code-overflow: wrap
