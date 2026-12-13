@@ -1,0 +1,7 @@
+project:
+  title: "YouTube data fetch CLI"
+  type: website
+  output-dir: ../../docs
+
+
+

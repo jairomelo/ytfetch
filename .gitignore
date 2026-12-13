@@ -6,3 +6,4 @@ exports/
 tests/
 tmp*
 .kilo/
+src/docs/.quarto/
