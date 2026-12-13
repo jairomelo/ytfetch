@@ -162,12 +162,30 @@ def parse_iso8601_duration(duration_str: str | None) -> int | None:
     return days * 86400 + hours * 3600 + minutes * 60 + seconds
 
 
+def normalize_line_separators(text: str | None) -> str:
+    """Convert Unicode line/paragraph separators to standard newlines."""
+    if not text:
+        return ""
+    return text.replace("\u2028", "\n").replace("\u0085", "\n").replace("\u2029", "\n\n")
+
+
+def escape_json_line_separators(serialized: str) -> str:
+    """Escape literal U+2028/U+2029 in a serialized JSON string."""
+    return serialized.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+
+
+def dump_json(data: Any, **kwargs: Any) -> str:
+    kwargs.setdefault("ensure_ascii", False)
+    return escape_json_line_separators(json.dumps(data, **kwargs))
+
+
 def normalize_comment_text(text: str | None) -> str:
     """Lightly normalize comment text for NLP/embeddings without losing casing or punctuation."""
     if not text:
         return ""
     unescaped = html.unescape(text)
     normalized = unescaped.replace("\r\n", "\n").replace("\r", "\n")
+    normalized = normalize_line_separators(normalized)
     lines = [_WHITESPACE_LINE_RE.sub(" ", line).strip() for line in normalized.split("\n")]
     joined = "\n".join(lines)
     return _MULTI_NEWLINE_RE.sub("\n\n", joined).strip()
@@ -189,5 +207,5 @@ def save_to_json(data: Any, folder: str | Path, filename: str) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / filename
     with open(out_path, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.write(dump_json(data, indent=2))
     return out_path

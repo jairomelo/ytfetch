@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from collections.abc import Collection
 import csv
-import json
 from pathlib import Path
 from typing import Any
 
@@ -10,7 +9,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from youtube.db import YouTubeDatabase
-from youtube.helpers import channel_url, playlist_url, utc_now_iso, video_url
+from youtube.helpers import channel_url, dump_json, normalize_line_separators, playlist_url, utc_now_iso, video_url
 
 COMMENT_COLUMNS: list[str] = [
     "comment_id",
@@ -85,7 +84,9 @@ def write_csv(rows: list[dict[str, Any]], path: str | Path) -> Path:
         writer = csv.DictWriter(f, fieldnames=COMMENT_COLUMNS, extrasaction="ignore")
         writer.writeheader()
         for row in rows:
-            writer.writerow(row)
+            writer.writerow(
+                {k: normalize_line_separators(v) if isinstance(v, str) else v for k, v in row.items()}
+            )
     return out_path
 
 
@@ -94,7 +95,7 @@ def write_jsonl(rows: list[dict[str, Any]], path: str | Path) -> Path:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:
         for row in rows:
-            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+            f.write(dump_json(row) + "\n")
     return out_path
 
 
@@ -336,7 +337,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             )
         lines.append("")
 
-    return "\n".join(lines)
+    return normalize_line_separators("\n".join(lines))
 
 
 def export_bundle(
@@ -371,7 +372,7 @@ def export_bundle(
 
     report_json_path = out_path / "report.json"
     with open(report_json_path, "w", encoding="utf-8") as f:
-        json.dump(report, f, ensure_ascii=False, indent=2)
+        f.write(dump_json(report, indent=2))
     written["report_json"] = report_json_path
 
     report_md_path = out_path / "report.md"
