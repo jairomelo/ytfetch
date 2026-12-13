@@ -1,0 +1,86 @@
+---
+title: "ytfetch video"
+subtitle: "Collect metadata and paginated comments/replies for a single video"
+---
+
+## Synopsis
+
+```bash
+uv run ytfetch video <target> [options]
+```
+
+Fetches metadata for one YouTube video and its parent channel, paginates through its comment threads and replies, stores everything in SQLite, and exports comment datasets plus `report.json` and `report.md`.
+
+## Positional Arguments
+
+| Argument | Description |
+|---|---|
+| `target` | YouTube video URL (`watch?v=...`, `youtu.be/...`, `/shorts/...`, `/live/...`, `/embed/...`) or raw 11-character video ID. |
+
+## Optional Arguments
+
+| Option | Default | Description |
+|---|---|---|
+| `--sample` | `false` | Fetch a top-relevance (`order=relevance`) sample capped by `--sample-max` (or `--max-comments`). |
+| `--sample-max INT` | `500` | Maximum comments to retrieve in `--sample` mode. |
+| `--quota-budget INT` | `1500` *(when `--sample`)* | Quota unit budget for `--sample` mode. |
+| `--max-comments INT` | `None` *(unlimited)* | Explicit comment cap for the video. Without `--sample`, fetches in `order=time` and checkpoints `nextPageToken` so you can resume later. |
+| `--dry-run` | `false` | Fetch video metadata, print reported comment count and estimated quota units, and exit without fetching comments. |
+| `--skip-comments` | `false` | Fetch metadata and emit `report.json`/`report.md` only. |
+| `--formats FORMATS` | `parquet` | Comma-separated export formats: `parquet`, `csv`, `jsonl`. |
+| `--out-dir PATH` | `exports/video_<id>_<timestamp>/` | Custom output directory. |
+| `--db-path PATH` | `cache/youtube.db` | SQLite cache database path. |
+| `--refresh` | `false` | Re-fetch metadata and full comments even if the video is already marked `completed` in SQLite. |
+| `--cache-only` | `false` | Export strictly from SQLite without calling the YouTube API. |
+| `--metadata-ttl-hours FLOAT` | `24.0` | Metadata cache TTL in hours. |
+
+## Examples
+
+### 1. Check a video's comment volume before downloading
+
+```bash
+uv run ytfetch video "https://www.youtube.com/watch?v=jNQXAC9IVRw" --dry-run
+```
+
+Example output:
+
+```text
+Retrieval Plan (FULL mode):
+  Videos: 1 total | 1 to fetch | 0 skipped
+  Reported comments across videos: 10,642,117
+  Cap per video: unlimited
+  Estimated comments to fetch: 10,642,117
+  Estimated quota units (comments): 122,386
+```
+
+### 2. Download all comments and replies as Parquet and JSONL
+
+```bash
+uv run ytfetch video "https://www.youtube.com/watch?v=jNQXAC9IVRw" \
+  --formats parquet,jsonl
+```
+
+### 3. Pull a quick top-500 relevance sample for exploratory NLP
+
+```bash
+uv run ytfetch video "jNQXAC9IVRw" \
+  --sample \
+  --sample-max 500 \
+  --formats csv
+```
+
+### 4. Pull chronological batches incrementally (`order=time`)
+
+```bash
+# First pass: fetch newest ~1,000 comments and checkpoint nextPageToken
+uv run ytfetch video "jNQXAC9IVRw" --max-comments 1000
+
+# Later pass: resume from checkpoint until all comments are retrieved
+uv run ytfetch video "jNQXAC9IVRw"
+```
+
+### 5. Force a complete refresh on a previously completed video
+
+```bash
+uv run ytfetch video "jNQXAC9IVRw" --refresh --formats parquet
+```
