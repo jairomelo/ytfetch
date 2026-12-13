@@ -262,6 +262,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#fetch-an-exploratory-poc-sample-1000-commentsvideo" id="toc-fetch-an-exploratory-poc-sample-1000-commentsvideo" class="nav-link" data-scroll-target="#fetch-an-exploratory-poc-sample-1000-commentsvideo">2. Fetch an exploratory PoC sample (1,000 comments/video)</a></li>
   <li><a href="#upgrade-to-full-retrieval-across-the-entire-playlist" id="toc-upgrade-to-full-retrieval-across-the-entire-playlist" class="nav-link" data-scroll-target="#upgrade-to-full-retrieval-across-the-entire-playlist">3. Upgrade to full retrieval across the entire playlist</a></li>
   <li><a href="#generate-a-playlist-metadata-report-only-no-comments" id="toc-generate-a-playlist-metadata-report-only-no-comments" class="nav-link" data-scroll-target="#generate-a-playlist-metadata-report-only-no-comments">4. Generate a playlist metadata report only (no comments)</a></li>
+  <li><a href="#skip-unwanted-videos-while-fetching-and-exporting" id="toc-skip-unwanted-videos-while-fetching-and-exporting" class="nav-link" data-scroll-target="#skip-unwanted-videos-while-fetching-and-exporting">5. Skip unwanted videos while fetching and exporting</a></li>
   </ul></li>
   </ul>
 </nav>
@@ -368,26 +369,31 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>Comma-separated comment export formats: <code>parquet</code>, <code>csv</code>, <code>jsonl</code>.</td>
 </tr>
 <tr class="even">
+<td><code>--exclude-video URL_OR_ID</code></td>
+<td><code>[]</code></td>
+<td>Repeatable. YouTube video URL or video ID to skip during metadata/comment planning and fetching, and omit from exports and reports.</td>
+</tr>
+<tr class="odd">
 <td><code>--out-dir PATH</code></td>
 <td><code>exports/playlist_&lt;id&gt;_&lt;timestamp&gt;/</code></td>
 <td>Directory where comment datasets and reports are written.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>--db-path PATH</code></td>
 <td><code>cache/youtube.db</code></td>
 <td>Path to the SQLite cache and checkpoint database.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>--refresh</code></td>
 <td><code>false</code></td>
 <td>Ignore metadata TTL (24h) and completed comment cache, forcing fresh API requests.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>--cache-only</code></td>
 <td><code>false</code></td>
 <td>Offline mode: make zero API calls and export strictly from SQLite.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>--metadata-ttl-hours FLOAT</code></td>
 <td><code>24.0</code></td>
 <td>Metadata cache lifetime in hours for playlist, channel, and video stats.</td>
@@ -431,6 +437,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run ytfetch playlist <span class="st">"PLuhl9TnQPDCnWIhy_KSbtFwXVQnNvgfSh"</span> <span class="dt">\</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--skip-comments</span> <span class="dt">\</span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--out-dir</span> data/playlist_overview</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</section>
+<section id="skip-unwanted-videos-while-fetching-and-exporting" class="level3">
+<h3 class="anchored" data-anchor-id="skip-unwanted-videos-while-fetching-and-exporting">5. Skip unwanted videos while fetching and exporting</h3>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run ytfetch playlist <span class="st">"PLuhl9TnQPDCnWIhy_KSbtFwXVQnNvgfSh"</span> <span class="dt">\</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--exclude-video</span> <span class="st">"https://www.youtube.com/watch?v=jNQXAC9IVRw"</span> <span class="dt">\</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--exclude-video</span> <span class="st">"dQw4w9WgXcQ"</span> <span class="dt">\</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--sample</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">

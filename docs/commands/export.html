@@ -261,6 +261,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#export-a-cached-playlist-to-parquet-csv-and-jsonl" id="toc-export-a-cached-playlist-to-parquet-csv-and-jsonl" class="nav-link" data-scroll-target="#export-a-cached-playlist-to-parquet-csv-and-jsonl">1. Export a cached playlist to Parquet, CSV, and JSONL</a></li>
   <li><a href="#export-a-single-videos-comments-as-jsonl-for-an-embedding-pipeline" id="toc-export-a-single-videos-comments-as-jsonl-for-an-embedding-pipeline" class="nav-link" data-scroll-target="#export-a-single-videos-comments-as-jsonl-for-an-embedding-pipeline">2. Export a single video’s comments as JSONL for an embedding pipeline</a></li>
   <li><a href="#export-all-cached-comments-belonging-to-a-channel" id="toc-export-all-cached-comments-belonging-to-a-channel" class="nav-link" data-scroll-target="#export-all-cached-comments-belonging-to-a-channel">3. Export all cached comments belonging to a channel</a></li>
+  <li><a href="#export-a-cached-playlist-while-excluding-specific-videos" id="toc-export-a-cached-playlist-while-excluding-specific-videos" class="nav-link" data-scroll-target="#export-a-cached-playlist-while-excluding-specific-videos">4. Export a cached playlist while excluding specific videos</a></li>
   </ul></li>
   <li><a href="#comment-dataset-schema-text-analysis-embeddings" id="toc-comment-dataset-schema-text-analysis-embeddings" class="nav-link" data-scroll-target="#comment-dataset-schema-text-analysis-embeddings">Comment Dataset Schema (Text Analysis &amp; Embeddings)</a>
   <ul class="collapse">
@@ -342,11 +343,16 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>Comma-separated export formats: <code>parquet</code>, <code>csv</code>, <code>jsonl</code>.</td>
 </tr>
 <tr class="even">
+<td><code>--exclude-video URL_OR_ID</code></td>
+<td><code>[]</code></td>
+<td>Repeatable. YouTube video URL or video ID to exclude from exported comment datasets and reports.</td>
+</tr>
+<tr class="odd">
 <td><code>--out-dir PATH</code></td>
 <td><code>exports/&lt;target_type&gt;_&lt;id&gt;_&lt;timestamp&gt;/</code></td>
 <td>Destination directory for exported files.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>--db-path PATH</code></td>
 <td><code>cache/youtube.db</code></td>
 <td>Path to the SQLite cache database.</td>
@@ -370,6 +376,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="export-all-cached-comments-belonging-to-a-channel" class="level3">
 <h3 class="anchored" data-anchor-id="export-all-cached-comments-belonging-to-a-channel">3. Export all cached comments belonging to a channel</h3>
 <div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run ytfetch export channel <span class="st">"@jawed"</span> <span class="at">--formats</span> parquet <span class="at">--out-dir</span> data/ted_channel</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</section>
+<section id="export-a-cached-playlist-while-excluding-specific-videos" class="level3">
+<h3 class="anchored" data-anchor-id="export-a-cached-playlist-while-excluding-specific-videos">4. Export a cached playlist while excluding specific videos</h3>
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run ytfetch export playlist <span class="st">"PLuhl9TnQPDCnWIhy_KSbtFwXVQnNvgfSh"</span> <span class="dt">\</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--exclude-video</span> <span class="st">"https://youtu.be/jNQXAC9IVRw"</span> <span class="dt">\</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--exclude-video</span> <span class="st">"dQw4w9WgXcQ"</span> <span class="dt">\</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--formats</span> parquet <span class="dt">\</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--out-dir</span> data/playlist_filtered</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </section>
 </section>
 <section id="comment-dataset-schema-text-analysis-embeddings" class="level2">
@@ -513,13 +527,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </table>
 <section id="loading-parquet-in-python" class="level3">
 <h3 class="anchored" data-anchor-id="loading-parquet-in-python">Loading Parquet in Python</h3>
-<div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pyarrow.parquet <span class="im">as</span> pq</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>table <span class="op">=</span> pq.read_table(<span class="st">"data/playlist_export/comments.parquet"</span>)</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> table.to_pylist()</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Or convert to pandas / polars if installed:</span></span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="co"># df = table.to_pandas()</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pyarrow.parquet <span class="im">as</span> pq</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>table <span class="op">=</span> pq.read_table(<span class="st">"data/playlist_export/comments.parquet"</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> table.to_pylist()</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Or convert to pandas / polars if installed:</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="co"># df = table.to_pandas()</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </section>
 </section>
 <section id="generated-reports-report.json-report.md" class="level2">

@@ -373,26 +373,31 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>Comma-separated export formats: <code>parquet</code>, <code>csv</code>, <code>jsonl</code>.</td>
 </tr>
 <tr class="odd">
+<td><code>--exclude-video URL_OR_ID</code></td>
+<td><code>[]</code></td>
+<td>Repeatable. YouTube video URL or video ID to skip during planning/fetching (with <code>--include-uploads</code>) and omit from exports and reports.</td>
+</tr>
+<tr class="even">
 <td><code>--out-dir PATH</code></td>
 <td><code>exports/channel_&lt;id&gt;_&lt;timestamp&gt;/</code></td>
 <td>Custom output directory (uses <code>playlist_&lt;uploads_id&gt;_&lt;timestamp&gt;/</code> when <code>--include-uploads</code> is set).</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>--db-path PATH</code></td>
 <td><code>cache/youtube.db</code></td>
 <td>SQLite cache database path.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>--refresh</code></td>
 <td><code>false</code></td>
 <td>Force re-fetching channel metadata (and uploads/comments when <code>--include-uploads</code> is set).</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>--cache-only</code></td>
 <td><code>false</code></td>
 <td>Export strictly from SQLite with zero API calls.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>--metadata-ttl-hours FLOAT</code></td>
 <td><code>24.0</code></td>
 <td>Metadata cache TTL in hours.</td>
