@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.39">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Data Dictionary &amp; Export Formats – ytfetch — YouTube Data Fetch CLI</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../reference/cache-and-quota.html" rel="next">
+<link href="../commands/export.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-e26003cea8cd680ca0c55a263523d882.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-4ff4191607ebdba490a2a2c2b8249ac8.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-sidebar docked nav-fixed">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">ytfetch — YouTube Data Fetch CLI</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link active" href="../index.html" aria-current="page"> 
+<span class="menu-text">Overview</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-commands" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Commands</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-commands">    
+        <li>
+    <a class="dropdown-item" href="../commands/playlist.html">
+ <span class="dropdown-text">playlist</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../commands/video.html">
+ <span class="dropdown-text">video</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../commands/channel.html">
+ <span class="dropdown-text">channel</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../commands/export.html">
+ <span class="dropdown-text">export</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="../reference/data-dictionary.html">
+ <span class="dropdown-text">Data Dictionary &amp; Export Formats</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../reference/cache-and-quota.html">
+ <span class="dropdown-text">Cache, Quota &amp; API Notes</span></a>
+  </li>  
+    </ul>
+  </li>
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../reference/data-dictionary.html">Reference</a></li><li class="breadcrumb-item"><a href="../reference/data-dictionary.html">Data Dictionary &amp; Export Formats</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Overview &amp; Quick Start</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Commands</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../commands/playlist.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">playlist</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../commands/video.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">video</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../commands/channel.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">channel</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../commands/export.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">export</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Reference</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/data-dictionary.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Data Dictionary &amp; Export Formats</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/cache-and-quota.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Cache, Quota &amp; API Notes</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#exported-files-overview" id="toc-exported-files-overview" class="nav-link active" data-scroll-target="#exported-files-overview">Exported Files Overview</a>
+  <ul class="collapse">
+  <li><a href="#comments.csv-vs.-comments.parquet" id="toc-comments.csv-vs.-comments.parquet" class="nav-link" data-scroll-target="#comments.csv-vs.-comments.parquet"><code>comments.csv</code> vs.&nbsp;<code>comments.parquet</code></a></li>
+  <li><a href="#report.json-report.md" id="toc-report.json-report.md" class="nav-link" data-scroll-target="#report.json-report.md"><code>report.json</code> &amp; <code>report.md</code></a></li>
+  </ul></li>
+  <li><a href="#comment-dataset-structure" id="toc-comment-dataset-structure" class="nav-link" data-scroll-target="#comment-dataset-structure">Comment Dataset Structure</a></li>
+  <li><a href="#column-by-column-data-dictionary" id="toc-column-by-column-data-dictionary" class="nav-link" data-scroll-target="#column-by-column-data-dictionary">Column-by-Column Data Dictionary</a>
+  <ul class="collapse">
+  <li><a href="#how-text_clean-is-normalized" id="toc-how-text_clean-is-normalized" class="nav-link" data-scroll-target="#how-text_clean-is-normalized">How <code>text_clean</code> Is Normalized</a></li>
+  </ul></li>
+  <li><a href="#analytical-notes-caveats" id="toc-analytical-notes-caveats" class="nav-link" data-scroll-target="#analytical-notes-caveats">Analytical Notes &amp; Caveats</a>
+  <ul class="collapse">
+  <li><a href="#sample-mode-vs.-full-mode" id="toc-sample-mode-vs.-full-mode" class="nav-link" data-scroll-target="#sample-mode-vs.-full-mode">Sample Mode vs.&nbsp;Full Mode</a></li>
+  <li><a href="#reply_count-vs.-observed-reply-rows" id="toc-reply_count-vs.-observed-reply-rows" class="nav-link" data-scroll-target="#reply_count-vs.-observed-reply-rows"><code>reply_count</code> vs.&nbsp;Observed Reply Rows</a></li>
+  <li><a href="#point-in-time-snapshot" id="toc-point-in-time-snapshot" class="nav-link" data-scroll-target="#point-in-time-snapshot">Point-in-Time Snapshot</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../reference/data-dictionary.html">Reference</a></li><li class="breadcrumb-item"><a href="../reference/data-dictionary.html">Data Dictionary &amp; Export Formats</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Data Dictionary &amp; Export Formats</h1>
+<p class="subtitle lead">High-level guide to exported files and column-by-column schema for comments.csv and comments.parquet</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Every <code>ytfetch</code> capture or offline <code>export</code> writes a self-contained bundle of files into the target output directory (by default <code>exports/&lt;target_type&gt;_&lt;id&gt;_&lt;UTC_timestamp&gt;/</code>, or the path given to <code>--out-dir</code>).</p>
+<section id="exported-files-overview" class="level2">
+<h2 class="anchored" data-anchor-id="exported-files-overview">Exported Files Overview</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>Format</th>
+<th>Purpose</th>
+<th>Best For</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>comments.csv</code></td>
+<td>UTF-8 CSV (RFC-4180)</td>
+<td>Flat tabular dataset with one row per comment or reply (24 columns).</td>
+<td>Spreadsheets (Excel, Google Sheets), R, quick inspection, sharing with collaborators.</td>
+</tr>
+<tr class="even">
+<td><code>comments.parquet</code></td>
+<td>Apache Parquet (Arrow schema)</td>
+<td>Exact same 24-column dataset stored in binary columnar format with native types and nulls.</td>
+<td>Python (<code>pyarrow</code>, <code>pandas</code>, <code>polars</code>, <code>duckdb</code>), R (<code>arrow</code>), NLP &amp; embedding pipelines.</td>
+</tr>
+<tr class="odd">
+<td><code>report.json</code></td>
+<td>Pretty-printed UTF-8 JSON</td>
+<td>Machine-readable provenance, retrieval plan, channel/playlist metadata, and per-video stats.</td>
+<td>Automated audits, joining video/channel metadata, checking fetch completeness.</td>
+</tr>
+<tr class="even">
+<td><code>report.md</code></td>
+<td>UTF-8 Markdown</td>
+<td>Human-readable summary rendered directly from <code>report.json</code>.</td>
+<td>Quick visual review of views, reported vs.&nbsp;fetched comments, and per-video status.</td>
+</tr>
+<tr class="odd">
+<td><code>comments.jsonl</code> <em>(optional)</em></td>
+<td>Newline-delimited JSON</td>
+<td>Same 24 fields serialized as one JSON object per line (generated when <code>jsonl</code> is passed to <code>--formats</code>).</td>
+<td>Streaming pipelines, LLM/embedding batch ingestion.</td>
+</tr>
+</tbody>
+</table>
+<section id="comments.csv-vs.-comments.parquet" class="level3">
+<h3 class="anchored" data-anchor-id="comments.csv-vs.-comments.parquet"><code>comments.csv</code> vs.&nbsp;<code>comments.parquet</code></h3>
+<p>Both files contain the <strong>exact same rows and 24 columns in the same order</strong>. Key CSV serialization details to keep in mind:</p>
+<ul>
+<li><strong>Encoding</strong>: UTF-8 (no BOM).</li>
+<li><strong>Nulls</strong>: Written as empty fields (<code>""</code>).</li>
+<li><strong>Booleans</strong>: Written as <code>True</code> or <code>False</code> in CSV; native <code>bool</code> in Parquet.</li>
+<li><strong>Multiline text</strong>: <code>text_original</code> and <code>text_clean</code> may contain embedded newlines inside double-quoted CSV fields. Always parse with a proper CSV reader rather than splitting lines on <code>\n</code>.</li>
+<li><strong>Line separators</strong>: Unicode line/paragraph separators (<code>U+2028</code>, <code>U+0085</code>, <code>U+2029</code>) are normalized to standard <code>\n</code> / <code>\n\n</code> newlines when writing CSV.</li>
+<li><strong>Opening in Excel</strong>: If accented characters or emojis look garbled when double-clicking <code>comments.csv</code>, import it via <strong>Data → From Text/CSV</strong> and select <strong>UTF-8</strong> encoding.</li>
+</ul>
+</section>
+<section id="report.json-report.md" class="level3">
+<h3 class="anchored" data-anchor-id="report.json-report.md"><code>report.json</code> &amp; <code>report.md</code></h3>
+<p><code>report.json</code> is the structured audit record for the export and contains these top-level keys:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Key</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>captured_at</code></td>
+<td>UTC ISO-8601 timestamp when the report was generated.</td>
+</tr>
+<tr class="even">
+<td><code>run</code></td>
+<td>Run metadata: <code>target_type</code>, <code>target_id</code>, <code>mode</code> (<code>full</code>, <code>sample</code>, or <code>cache_only</code>), <code>status</code> (<code>completed</code> or <code>quota_paused</code>), <code>quota_units_used</code>, <code>api_calls</code>, <code>cache_hits</code>, <code>excluded_video_ids</code>, and <code>notes</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>retrieval_plan</code></td>
+<td>Pre-fetch quota/cap planning summary and per-video planned actions (<code>fetch_full</code>, <code>fetch_sample</code>, <code>resume_full</code>, <code>upgrade_full</code>, <code>skip</code>).</td>
+</tr>
+<tr class="even">
+<td><code>channel</code> / <code>channels</code></td>
+<td>Channel metadata (<code>channel_id</code>, <code>name</code>, <code>slug</code> <code>@handle</code>, <code>url</code>, <code>video_count</code>, <code>subscriber_count</code>, <code>hidden_subscriber_count</code>, <code>view_count</code>, <code>description</code>, <code>published_at</code>, <code>country</code>, <code>uploads_playlist_id</code>, <code>fetched_at</code>).</td>
+</tr>
+<tr class="odd">
+<td><code>playlist</code></td>
+<td>Playlist metadata and aggregate totals for playlist exports (<code>null</code> for direct video/channel exports). Because YouTube’s API does not expose a native playlist view count, <code>playlist_view_count</code> is <code>null</code>; use <code>computed_total_video_views</code> instead.</td>
+</tr>
+<tr class="even">
+<td><code>summary</code></td>
+<td>Aggregate counts across all included videos (<code>video_count</code>, <code>computed_total_video_views</code>, <code>computed_total_reported_comments</code>, <code>fetched_top_level_comments</code>, <code>fetched_replies</code>, <code>fetched_total_comments</code>).</td>
+</tr>
+<tr class="odd">
+<td><code>videos</code></td>
+<td>Per-video metadata objects including full <code>description</code>, <code>duration_iso</code> / <code>duration_seconds</code>, <code>view_count</code>, <code>like_count</code>, <code>reported_comment_count</code>, fetched top-level/reply/total counts, <code>availability_status</code>, <code>comments_status</code>, <code>comments_order</code>, <code>comments_fetched_at</code>, and <code>error_message</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><code>report.md</code> renders the key sections of <code>report.json</code>—run metadata, channel overview, playlist summary (if applicable), and a per-video Markdown table—for quick human inspection.</p>
+<hr>
+</section>
+</section>
+<section id="comment-dataset-structure" class="level2">
+<h2 class="anchored" data-anchor-id="comment-dataset-structure">Comment Dataset Structure</h2>
+<ul>
+<li><strong>Grain</strong>: One row per YouTube comment or reply. Top-level comments and replies live in a single flat, denormalized table with video and channel context repeated on each row.</li>
+<li><strong>Primary Key</strong>: <code>comment_id</code>.</li>
+<li><strong>Timestamps</strong>: All datetime columns (<code>video_published_at</code>, <code>published_at</code>, <code>updated_at</code>, <code>captured_at</code>) use ISO-8601 UTC format ending in <code>Z</code> (e.g., <code>2020-01-16T20:30:00Z</code>).</li>
+<li><strong>Row Ordering</strong>:
+<ul>
+<li><strong>Playlist exports</strong>: <code>playlist_position ASC</code>, <code>thread_id ASC</code>, <code>is_reply ASC</code>, <code>published_at ASC</code>, <code>comment_id ASC</code></li>
+<li><strong>Channel exports</strong>: <code>video_published_at DESC</code>, <code>thread_id ASC</code>, <code>is_reply ASC</code>, <code>published_at ASC</code>, <code>comment_id ASC</code></li>
+<li><strong>Video exports</strong>: <code>thread_id ASC</code>, <code>is_reply ASC</code>, <code>published_at ASC</code>, <code>comment_id ASC</code></li>
+</ul></li>
+</ul>
+<p>Within each video, every top-level comment appears immediately before its replies, and replies are ordered chronologically.</p>
+<hr>
+</section>
+<section id="column-by-column-data-dictionary" class="level2">
+<h2 class="anchored" data-anchor-id="column-by-column-data-dictionary">Column-by-Column Data Dictionary</h2>
+<p>Columns are listed in their exact left-to-right order in <code>comments.csv</code> and <code>comments.parquet</code>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 21%">
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 15%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">#</th>
+<th>Column</th>
+<th>CSV Representation</th>
+<th>Parquet / Arrow Type</th>
+<th>Nullable</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td><code>comment_id</code></td>
+<td>string</td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Unique YouTube comment or reply ID (primary key). Replies typically have the form <code>&lt;top_level_id&gt;.&lt;reply_suffix&gt;</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td><code>thread_id</code></td>
+<td>string</td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Top-level comment ID for the conversation thread. Equals <code>comment_id</code> on top-level comments and the parent thread’s <code>comment_id</code> on all replies. Use this to group a comment with its replies.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td><code>parent_id</code></td>
+<td>string (empty when null)</td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>Empty/<code>null</code> for top-level comments; parent <code>comment_id</code> for replies. Because YouTube’s Data API uses a flat two-level hierarchy, <code>parent_id</code> equals <code>thread_id</code> for all replies (including replies addressing another reply via <code>@mention</code>).</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">4</td>
+<td><code>is_reply</code></td>
+<td><code>True</code> / <code>False</code></td>
+<td><code>bool</code></td>
+<td>No</td>
+<td><code>False</code> for top-level comments; <code>True</code> for replies.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td><code>comment_type</code></td>
+<td><code>comment</code> / <code>reply</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Categorical label matching <code>is_reply</code>: <code>"comment"</code> or <code>"reply"</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td><code>video_id</code></td>
+<td>11-char string</td>
+<td><code>string</code></td>
+<td>No</td>
+<td>YouTube video ID (<code>https://www.youtube.com/watch?v=&lt;video_id&gt;</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td><code>video_title</code></td>
+<td>string</td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>Video title at metadata fetch time (denormalized for filtering and grouping).</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td><code>video_published_at</code></td>
+<td>ISO-8601 UTC string</td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>Video publication timestamp in UTC. Useful for computing comment lag (<code>published_at - video_published_at</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td><code>playlist_id</code></td>
+<td>string (empty when null)</td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>Playlist ID when exported via a <code>playlist</code> target (or channel <code>--include-uploads</code>); empty/<code>null</code> for direct single-video or channel exports.</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">10</td>
+<td><code>channel_id</code></td>
+<td>string</td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>YouTube channel ID of the <strong>video owner’s</strong> channel (not the commenter’s).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">11</td>
+<td><code>channel_title</code></td>
+<td>string</td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>Display name of the video owner’s channel.</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">12</td>
+<td><code>author_display_name</code></td>
+<td>string</td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>Comment author’s public display name or <code>@handle</code> (<code>authorDisplayName</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">13</td>
+<td><code>author_channel_id</code></td>
+<td>string (empty when null)</td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>Comment author’s YouTube channel ID (<code>authorChannelId.value</code>). Prefer this over <code>author_display_name</code> when counting unique commenters, since display names/handles can change.</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">14</td>
+<td><code>author_channel_url</code></td>
+<td>URL string (empty when null)</td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>Comment author’s YouTube channel URL (<code>authorChannelUrl</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">15</td>
+<td><code>is_channel_owner</code></td>
+<td><code>True</code> / <code>False</code></td>
+<td><code>bool</code></td>
+<td>No</td>
+<td><code>True</code> when <code>author_channel_id == channel_id</code> (both non-null); <code>False</code> otherwise. Useful for separating creator responses from audience comments.</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">16</td>
+<td><code>text_original</code></td>
+<td>quoted string</td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Raw comment text from YouTube (<code>textOriginal</code>, falling back to <code>textDisplay</code>), requested with <code>textFormat="plainText"</code>. Unicode line separators are normalized to <code>\n</code> / <code>\n\n</code> in CSV.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">17</td>
+<td><code>text_clean</code></td>
+<td>quoted string</td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Lightly normalized version of <code>text_original</code> for NLP and embeddings (details below). Preserves original casing, accents/diacritics, punctuation, and emojis.</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">18</td>
+<td><code>char_count</code></td>
+<td>integer</td>
+<td><code>int64</code></td>
+<td>No</td>
+<td>Character length of <code>text_clean</code> (<code>len(text_clean)</code> in Unicode code points).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">19</td>
+<td><code>word_count</code></td>
+<td>integer</td>
+<td><code>int64</code></td>
+<td>No</td>
+<td>Whitespace-delimited word count of <code>text_clean</code> (<code>len(text_clean.split())</code>). Standalone space-separated emojis count as tokens.</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">20</td>
+<td><code>like_count</code></td>
+<td>integer</td>
+<td><code>int64</code></td>
+<td>No</td>
+<td>Like count on the comment or reply at capture time (defaults to <code>0</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">21</td>
+<td><code>reply_count</code></td>
+<td>integer</td>
+<td><code>int64</code></td>
+<td>No</td>
+<td>YouTube’s reported <code>totalReplyCount</code> for top-level comments; always <code>0</code> for reply rows.</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">22</td>
+<td><code>published_at</code></td>
+<td>ISO-8601 UTC string</td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>UTC timestamp when the comment or reply was originally posted (<code>publishedAt</code>).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">23</td>
+<td><code>updated_at</code></td>
+<td>ISO-8601 UTC string</td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>UTC timestamp when the comment or reply was last edited (<code>updatedAt</code>). If <code>updated_at != published_at</code>, the comment was edited after posting.</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">24</td>
+<td><code>captured_at</code></td>
+<td>ISO-8601 UTC string</td>
+<td><code>string</code></td>
+<td>No</td>
+<td>UTC timestamp when <code>ytfetch</code> fetched and stored this row from the YouTube Data API.</td>
+</tr>
+</tbody>
+</table>
+<section id="how-text_clean-is-normalized" class="level3">
+<h3 class="anchored" data-anchor-id="how-text_clean-is-normalized">How <code>text_clean</code> Is Normalized</h3>
+<p><code>text_clean</code> applies four light, reversible-friendly steps to <code>text_original</code>:</p>
+<ol type="1">
+<li><strong>HTML entity unescaping</strong> (e.g., <code>&amp;amp;</code> → <code>&amp;</code>, <code>&amp;quot;</code> → <code>"</code>).</li>
+<li><strong>Line-ending normalization</strong>: <code>\r\n</code>, <code>\r</code>, <code>U+2028</code>, and <code>U+0085</code> → <code>\n</code>; <code>U+2029</code> → <code>\n\n</code>.</li>
+<li><strong>Horizontal whitespace cleanup</strong>: repeated spaces, tabs, and non-breaking spaces (<code>[ \t\u00a0]+</code>) are collapsed to a single space, and leading/trailing spaces on each line are trimmed.</li>
+<li><strong>Blank-line &amp; boundary cleanup</strong>: runs of 3 or more consecutive newlines are collapsed to <code>\n\n</code>, and outer leading/trailing whitespace is stripped.</li>
+</ol>
+<p>Original casing, diacritics/accents, punctuation, and emojis are intentionally preserved for modern multilingual NLP and embedding models.</p>
+<hr>
+</section>
+</section>
+<section id="analytical-notes-caveats" class="level2">
+<h2 class="anchored" data-anchor-id="analytical-notes-caveats">Analytical Notes &amp; Caveats</h2>
+<section id="sample-mode-vs.-full-mode" class="level3">
+<h3 class="anchored" data-anchor-id="sample-mode-vs.-full-mode">Sample Mode vs.&nbsp;Full Mode</h3>
+<p>Always check <code>videos[].comments_status</code> and <code>videos[].comments_order</code> in <code>report.json</code> (or the <strong>Status</strong> column in <code>report.md</code>) before treating comment counts as exhaustive:</p>
+<ul>
+<li>In <strong><code>sample</code></strong> mode, comments are fetched in YouTube <strong><code>relevance</code></strong> order up to a per-video cap, and only the inline replies returned by <code>commentThreads.list</code> (up to ~5 per thread) are captured without full reply pagination.</li>
+<li>In <strong><code>full</code></strong> mode, comments are fetched in chronological (<strong><code>time</code></strong>) order and threads with more than 5 replies are paginated via <code>comments.list</code>.</li>
+<li>See <a href="../reference/cache-and-quota.html#video-comment-state-machine">Cache, Quota &amp; API Reference</a> for the full list of <code>comments_status</code> values (<code>completed</code>, <code>sampled</code>, <code>in_progress</code>, <code>replies_in_progress</code>, <code>quota_paused</code>, <code>disabled</code>, <code>unavailable</code>, <code>pending</code>).</li>
+</ul>
+</section>
+<section id="reply_count-vs.-observed-reply-rows" class="level3">
+<h3 class="anchored" data-anchor-id="reply_count-vs.-observed-reply-rows"><code>reply_count</code> vs.&nbsp;Observed Reply Rows</h3>
+<p>Even in <code>full</code> mode, a top-level comment’s <code>reply_count</code> (and a video’s <code>reported_comment_count</code> in <code>report.json</code>) may slightly exceed the number of exported rows because YouTube includes deleted, spam-filtered, or held-for-review comments in aggregate statistics without returning them via the API. In <code>sample</code> mode, observed reply rows will often be lower than <code>reply_count</code> because reply pagination is skipped.</p>
+</section>
+<section id="point-in-time-snapshot" class="level3">
+<h3 class="anchored" data-anchor-id="point-in-time-snapshot">Point-in-Time Snapshot</h3>
+<p>Engagement metrics (<code>like_count</code>, <code>reply_count</code>, video <code>view_count</code>, and channel <code>subscriber_count</code>) represent point-in-time values as of <code>captured_at</code> / <code>fetched_at</code> and will change on YouTube over time.</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp('/' + window.location.host + '/');
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../commands/export.html" class="pagination-link" aria-label="export">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">export</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../reference/cache-and-quota.html" class="pagination-link" aria-label="Cache, Quota &amp; API Notes">
+        <span class="nav-page-text">Cache, Quota &amp; API Notes</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

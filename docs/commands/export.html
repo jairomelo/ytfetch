@@ -64,7 +64,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="../site_libs/quarto-search/fuse.min.js"></script>
 <script src="../site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="../">
-<link href="../reference/cache-and-quota.html" rel="next">
+<link href="../reference/data-dictionary.html" rel="next">
 <link href="../commands/channel.html" rel="prev">
 <script src="../site_libs/quarto-html/quarto.js"></script>
 <script src="../site_libs/quarto-html/popper.min.js"></script>
@@ -150,10 +150,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </li>  
     </ul>
   </li>
-  <li class="nav-item">
-    <a class="nav-link" href="../reference/cache-and-quota.html"> 
-<span class="menu-text">Cache &amp; Quota</span></a>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="../reference/data-dictionary.html">
+ <span class="dropdown-text">Data Dictionary &amp; Export Formats</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="../reference/cache-and-quota.html">
+ <span class="dropdown-text">Cache, Quota &amp; API Notes</span></a>
+  </li>  
+    </ul>
+  </li>
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
@@ -235,6 +246,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           </a> 
       </div>
       <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/data-dictionary.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Data Dictionary &amp; Export Formats</span></a>
+  </div>
+</li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../reference/cache-and-quota.html" class="sidebar-item-text sidebar-link">
@@ -388,7 +405,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="comment-dataset-schema-text-analysis-embeddings" class="level2">
 <h2 class="anchored" data-anchor-id="comment-dataset-schema-text-analysis-embeddings">Comment Dataset Schema (Text Analysis &amp; Embeddings)</h2>
-<p>Every exported format (<code>comments.parquet</code>, <code>comments.csv</code>, <code>comments.jsonl</code>) uses the exact same denormalized flat schema with <strong>one row per comment or reply</strong>, ordered by playlist position (when exporting a playlist), thread, top-level-before-reply, and publication timestamp:</p>
+<p>Every exported format (<code>comments.parquet</code>, <code>comments.csv</code>, <code>comments.jsonl</code>) uses the exact same denormalized flat schema with <strong>one row per comment or reply</strong>, ordered by playlist position (when exporting a playlist), thread, top-level-before-reply, and publication timestamp. For full CSV formatting details, text-normalization rules, <code>report.json</code> fields, and analytical caveats, see <a href="../reference/data-dictionary.html">Data Dictionary &amp; Export Formats</a>.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -974,8 +991,8 @@ window.document.addEventListener("DOMContentLoaded", function (event) {
       </a>          
   </div>
   <div class="nav-page nav-page-next">
-      <a href="../reference/cache-and-quota.html" class="pagination-link" aria-label="Cache, Quota &amp; API Notes">
-        <span class="nav-page-text">Cache, Quota &amp; API Notes</span> <i class="bi bi-arrow-right-short"></i>
+      <a href="../reference/data-dictionary.html" class="pagination-link" aria-label="Data Dictionary &amp; Export Formats">
+        <span class="nav-page-text">Data Dictionary &amp; Export Formats</span> <i class="bi bi-arrow-right-short"></i>
       </a>
   </div>
 </nav>
