@@ -1,0 +1,121 @@
+---
+title: "Data Dictionary & Export Formats"
+subtitle: "High-level guide to exported files and column-by-column schema for comments.csv and comments.parquet"
+---
+
+Every `ytfetch` capture or offline `export` writes a self-contained bundle of files into the target output directory (by default `exports/<target_type>_<id>_<UTC_timestamp>/`, or the path given to `--out-dir`).
+
+## Exported Files Overview
+
+| File | Format | Purpose | Best For |
+|---|---|---|---|
+| `comments.csv` | UTF-8 CSV (RFC-4180) | Flat tabular dataset with one row per comment or reply (24 columns). | Spreadsheets (Excel, Google Sheets), R, quick inspection, sharing with collaborators. |
+| `comments.parquet` | Apache Parquet (Arrow schema) | Exact same 24-column dataset stored in binary columnar format with native types and nulls. | Python (`pyarrow`, `pandas`, `polars`, `duckdb`), R (`arrow`), NLP & embedding pipelines. |
+| `report.json` | Pretty-printed UTF-8 JSON | Machine-readable provenance, retrieval plan, channel/playlist metadata, and per-video stats. | Automated audits, joining video/channel metadata, checking fetch completeness. |
+| `report.md` | UTF-8 Markdown | Human-readable summary rendered directly from `report.json`. | Quick visual review of views, reported vs. fetched comments, and per-video status. |
+| `comments.jsonl` *(optional)* | Newline-delimited JSON | Same 24 fields serialized as one JSON object per line (generated when `jsonl` is passed to `--formats`). | Streaming pipelines, LLM/embedding batch ingestion. |
+
+### `comments.csv` vs. `comments.parquet`
+
+Both files contain the **exact same rows and 24 columns in the same order**. Key CSV serialization details to keep in mind:
+
+- **Encoding**: UTF-8 (no BOM).
+- **Nulls**: Written as empty fields (`""`).
+- **Booleans**: Written as `True` or `False` in CSV; native `bool` in Parquet.
+- **Multiline text**: `text_original` and `text_clean` may contain embedded newlines inside double-quoted CSV fields. Always parse with a proper CSV reader rather than splitting lines on `\n`.
+- **Line separators**: Unicode line/paragraph separators (`U+2028`, `U+0085`, `U+2029`) are normalized to standard `\n` / `\n\n` newlines when writing CSV.
+- **Opening in Excel**: If accented characters or emojis look garbled when double-clicking `comments.csv`, import it via **Data → From Text/CSV** and select **UTF-8** encoding.
+
+### `report.json` & `report.md`
+
+`report.json` is the structured audit record for the export and contains these top-level keys:
+
+| Key | Description |
+|---|---|
+| `captured_at` | UTC ISO-8601 timestamp when the report was generated. |
+| `run` | Run metadata: `target_type`, `target_id`, `mode` (`full`, `sample`, or `cache_only`), `status` (`completed` or `quota_paused`), `quota_units_used`, `api_calls`, `cache_hits`, `excluded_video_ids`, and `notes`. |
+| `retrieval_plan` | Pre-fetch quota/cap planning summary and per-video planned actions (`fetch_full`, `fetch_sample`, `resume_full`, `upgrade_full`, `skip`). |
+| `channel` / `channels` | Channel metadata (`channel_id`, `name`, `slug` `@handle`, `url`, `video_count`, `subscriber_count`, `hidden_subscriber_count`, `view_count`, `description`, `published_at`, `country`, `uploads_playlist_id`, `fetched_at`). |
+| `playlist` | Playlist metadata and aggregate totals for playlist exports (`null` for direct video/channel exports). Because YouTube's API does not expose a native playlist view count, `playlist_view_count` is `null`; use `computed_total_video_views` instead. |
+| `summary` | Aggregate counts across all included videos (`video_count`, `computed_total_video_views`, `computed_total_reported_comments`, `fetched_top_level_comments`, `fetched_replies`, `fetched_total_comments`). |
+| `videos` | Per-video metadata objects including full `description`, `duration_iso` / `duration_seconds`, `view_count`, `like_count`, `reported_comment_count`, fetched top-level/reply/total counts, `availability_status`, `comments_status`, `comments_order`, `comments_fetched_at`, and `error_message`. |
+
+`report.md` renders the key sections of `report.json`—run metadata, channel overview, playlist summary (if applicable), and a per-video Markdown table—for quick human inspection.
+
+---
+
+## Comment Dataset Structure
+
+- **Grain**: One row per YouTube comment or reply. Top-level comments and replies live in a single flat, denormalized table with video and channel context repeated on each row.
+- **Primary Key**: `comment_id`.
+- **Timestamps**: All datetime columns (`video_published_at`, `published_at`, `updated_at`, `captured_at`) use ISO-8601 UTC format ending in `Z` (e.g., `2020-01-16T20:30:00Z`).
+- **Row Ordering**:
+  - **Playlist exports**: `playlist_position ASC`, `thread_id ASC`, `is_reply ASC`, `published_at ASC`, `comment_id ASC`
+  - **Channel exports**: `video_published_at DESC`, `thread_id ASC`, `is_reply ASC`, `published_at ASC`, `comment_id ASC`
+  - **Video exports**: `thread_id ASC`, `is_reply ASC`, `published_at ASC`, `comment_id ASC`
+
+Within each video, every top-level comment appears immediately before its replies, and replies are ordered chronologically.
+
+---
+
+## Column-by-Column Data Dictionary
+
+Columns are listed in their exact left-to-right order in `comments.csv` and `comments.parquet`.
+
+| # | Column | CSV Representation | Parquet / Arrow Type | Nullable | Description |
+|---:|---|---|---|---|---|
+| 1 | `comment_id` | string | `string` | No | Unique YouTube comment or reply ID (primary key). Replies typically have the form `<top_level_id>.<reply_suffix>`. |
+| 2 | `thread_id` | string | `string` | No | Top-level comment ID for the conversation thread. Equals `comment_id` on top-level comments and the parent thread's `comment_id` on all replies. Use this to group a comment with its replies. |
+| 3 | `parent_id` | string (empty when null) | `string` | Yes | Empty/`null` for top-level comments; parent `comment_id` for replies. Because YouTube's Data API uses a flat two-level hierarchy, `parent_id` equals `thread_id` for all replies (including replies addressing another reply via `@mention`). |
+| 4 | `is_reply` | `True` / `False` | `bool` | No | `False` for top-level comments; `True` for replies. |
+| 5 | `comment_type` | `comment` / `reply` | `string` | No | Categorical label matching `is_reply`: `"comment"` or `"reply"`. |
+| 6 | `video_id` | 11-char string | `string` | No | YouTube video ID (`https://www.youtube.com/watch?v=<video_id>`). |
+| 7 | `video_title` | string | `string` | Yes | Video title at metadata fetch time (denormalized for filtering and grouping). |
+| 8 | `video_published_at` | ISO-8601 UTC string | `string` | Yes | Video publication timestamp in UTC. Useful for computing comment lag (`published_at - video_published_at`). |
+| 9 | `playlist_id` | string (empty when null) | `string` | Yes | Playlist ID when exported via a `playlist` target (or channel `--include-uploads`); empty/`null` for direct single-video or channel exports. |
+| 10 | `channel_id` | string | `string` | Yes | YouTube channel ID of the **video owner's** channel (not the commenter's). |
+| 11 | `channel_title` | string | `string` | Yes | Display name of the video owner's channel. |
+| 12 | `author_display_name` | string | `string` | Yes | Comment author's public display name or `@handle` (`authorDisplayName`). |
+| 13 | `author_channel_id` | string (empty when null) | `string` | Yes | Comment author's YouTube channel ID (`authorChannelId.value`). Prefer this over `author_display_name` when counting unique commenters, since display names/handles can change. |
+| 14 | `author_channel_url` | URL string (empty when null) | `string` | Yes | Comment author's YouTube channel URL (`authorChannelUrl`). |
+| 15 | `is_channel_owner` | `True` / `False` | `bool` | No | `True` when `author_channel_id == channel_id` (both non-null); `False` otherwise. Useful for separating creator responses from audience comments. |
+| 16 | `text_original` | quoted string | `string` | No | Raw comment text from YouTube (`textOriginal`, falling back to `textDisplay`), requested with `textFormat="plainText"`. Unicode line separators are normalized to `\n` / `\n\n` in CSV. |
+| 17 | `text_clean` | quoted string | `string` | No | Lightly normalized version of `text_original` for NLP and embeddings (details below). Preserves original casing, accents/diacritics, punctuation, and emojis. |
+| 18 | `char_count` | integer | `int64` | No | Character length of `text_clean` (`len(text_clean)` in Unicode code points). |
+| 19 | `word_count` | integer | `int64` | No | Whitespace-delimited word count of `text_clean` (`len(text_clean.split())`). Standalone space-separated emojis count as tokens. |
+| 20 | `like_count` | integer | `int64` | No | Like count on the comment or reply at capture time (defaults to `0`). |
+| 21 | `reply_count` | integer | `int64` | No | YouTube's reported `totalReplyCount` for top-level comments; always `0` for reply rows. |
+| 22 | `published_at` | ISO-8601 UTC string | `string` | Yes | UTC timestamp when the comment or reply was originally posted (`publishedAt`). |
+| 23 | `updated_at` | ISO-8601 UTC string | `string` | Yes | UTC timestamp when the comment or reply was last edited (`updatedAt`). If `updated_at != published_at`, the comment was edited after posting. |
+| 24 | `captured_at` | ISO-8601 UTC string | `string` | No | UTC timestamp when `ytfetch` fetched and stored this row from the YouTube Data API. |
+
+### How `text_clean` Is Normalized
+
+`text_clean` applies four light, reversible-friendly steps to `text_original`:
+
+1. **HTML entity unescaping** (e.g., `&amp;` → `&`, `&quot;` → `"`).
+2. **Line-ending normalization**: `\r\n`, `\r`, `U+2028`, and `U+0085` → `\n`; `U+2029` → `\n\n`.
+3. **Horizontal whitespace cleanup**: repeated spaces, tabs, and non-breaking spaces (`[ \t\u00a0]+`) are collapsed to a single space, and leading/trailing spaces on each line are trimmed.
+4. **Blank-line & boundary cleanup**: runs of 3 or more consecutive newlines are collapsed to `\n\n`, and outer leading/trailing whitespace is stripped.
+
+Original casing, diacritics/accents, punctuation, and emojis are intentionally preserved for modern multilingual NLP and embedding models.
+
+---
+
+## Analytical Notes & Caveats
+
+### Sample Mode vs. Full Mode
+
+Always check `videos[].comments_status` and `videos[].comments_order` in `report.json` (or the **Status** column in `report.md`) before treating comment counts as exhaustive:
+
+- In **`sample`** mode, comments are fetched in YouTube **`relevance`** order up to a per-video cap, and only the inline replies returned by `commentThreads.list` (up to ~5 per thread) are captured without full reply pagination.
+- In **`full`** mode, comments are fetched in chronological (**`time`**) order and threads with more than 5 replies are paginated via `comments.list`.
+- See [Cache, Quota & API Reference](cache-and-quota.qmd#video-comment-state-machine) for the full list of `comments_status` values (`completed`, `sampled`, `in_progress`, `replies_in_progress`, `quota_paused`, `disabled`, `unavailable`, `pending`).
+
+### `reply_count` vs. Observed Reply Rows
+
+Even in `full` mode, a top-level comment's `reply_count` (and a video's `reported_comment_count` in `report.json`) may slightly exceed the number of exported rows because YouTube includes deleted, spam-filtered, or held-for-review comments in aggregate statistics without returning them via the API. In `sample` mode, observed reply rows will often be lower than `reply_count` because reply pagination is skipped.
+
+### Point-in-Time Snapshot
+
+Engagement metrics (`like_count`, `reply_count`, video `view_count`, and channel `subscriber_count`) represent point-in-time values as of `captured_at` / `fetched_at` and will change on YouTube over time.

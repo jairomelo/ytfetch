@@ -64,7 +64,7 @@ uv run ytfetch export playlist "PLuhl9TnQPDCnWIhy_KSbtFwXVQnNvgfSh" \
 
 ## Comment Dataset Schema (Text Analysis & Embeddings)
 
-Every exported format (`comments.parquet`, `comments.csv`, `comments.jsonl`) uses the exact same denormalized flat schema with **one row per comment or reply**, ordered by playlist position (when exporting a playlist), thread, top-level-before-reply, and publication timestamp:
+Every exported format (`comments.parquet`, `comments.csv`, `comments.jsonl`) uses the exact same denormalized flat schema with **one row per comment or reply**, ordered by playlist position (when exporting a playlist), thread, top-level-before-reply, and publication timestamp. For full CSV formatting details, text-normalization rules, `report.json` fields, and analytical caveats, see [Data Dictionary & Export Formats](../reference/data-dictionary.qmd).
 
 | Column | Arrow / Logical Type | Description |
 |---|---|---|

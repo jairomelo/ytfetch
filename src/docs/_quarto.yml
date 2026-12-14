@@ -23,8 +23,12 @@ website:
             href: commands/channel.qmd
           - text: "export"
             href: commands/export.qmd
-      - text: "Cache & Quota"
-        href: reference/cache-and-quota.qmd
+      - text: "Reference"
+        menu:
+          - text: "Data Dictionary & Export Formats"
+            href: reference/data-dictionary.qmd
+          - text: "Cache, Quota & API Notes"
+            href: reference/cache-and-quota.qmd
   sidebar:
     style: "docked"
     search: true
@@ -43,6 +47,8 @@ website:
             href: commands/export.qmd
       - section: "Reference"
         contents:
+          - text: "Data Dictionary & Export Formats"
+            href: reference/data-dictionary.qmd
           - text: "Cache, Quota & API Notes"
             href: reference/cache-and-quota.qmd
 
